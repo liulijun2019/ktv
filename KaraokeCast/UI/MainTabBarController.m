@@ -5,6 +5,7 @@
 
 #import "MainTabBarController.h"
 #import "MiniPlayerView.h"
+#import "KTVHomeViewController.h"
 #import "LibraryViewController.h"
 #import "OnlineSearchViewController.h"
 #import "DownloadListViewController.h"
@@ -13,6 +14,7 @@
 #import "CacheManager.h"
 #import "NetworkUtils.h"
 #import "DLNAManager.h"
+#import "LocalPlaybackManager.h"
 
 @interface MainTabBarController ()
 @property (nonatomic, strong) MiniPlayerView *miniPlayer;
@@ -25,13 +27,13 @@
     [super viewDidLoad];
     self.view.backgroundColor = [UIColor whiteColor];
 
-    LibraryViewController *library = [[LibraryViewController alloc] init];
+    KTVHomeViewController *home = [[KTVHomeViewController alloc] init];
     OnlineSearchViewController *online = [[OnlineSearchViewController alloc] init];
     DownloadListViewController *downloads = [[DownloadListViewController alloc] init];
     SettingsViewController *settings = [[SettingsViewController alloc] init];
 
-    NSArray *controllers = @[library, online, downloads, settings];
-    NSArray *titles = @[@"曲库", @"在线", @"下载", @"设置"];
+    NSArray *controllers = @[home, online, downloads, settings];
+    NSArray *titles = @[@"点歌台", @"在线", @"下载", @"设置"];
     NSMutableArray *navControllers = [NSMutableArray array];
     for (NSUInteger i = 0; i < controllers.count; i++) {
         UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:controllers[i]];
@@ -87,10 +89,17 @@
     if ([nav.topViewController isKindOfClass:[NowPlayingViewController class]]) {
         return;
     }
-    if (![DLNAManager sharedManager].currentSong) {
+    LocalPlaybackManager *local = [LocalPlaybackManager sharedManager];
+    DLNAManager *dlna = [DLNAManager sharedManager];
+    BOOL localBusy = local.currentSong != nil && (local.state == LocalPlaybackStatePlaying || local.state == LocalPlaybackStateBuffering || local.state == LocalPlaybackStatePaused);
+    BOOL dlnaBusy = dlna.currentSong != nil && (dlna.playbackState == DLNAPlaybackStatePlaying || dlna.playbackState == DLNAPlaybackStateTransitioning || dlna.playbackState == DLNAPlaybackStatePaused);
+    if (!local.currentSong && !dlna.currentSong) {
         return;
     }
+    BOOL useLocal = localBusy || (!dlnaBusy && local.currentSong != nil);
     NowPlayingViewController *nowPlaying = [[NowPlayingViewController alloc] init];
+    nowPlaying.initialMode = useLocal ? NowPlayingModeLocal : NowPlayingModeCast;
+    nowPlaying.initialSong = useLocal ? local.currentSong : dlna.currentSong;
     [nav pushViewController:nowPlaying animated:YES];
 }
 

@@ -62,6 +62,7 @@ static NSString * const kHeaderId = @"KTVSectionHeaderView";
 @property (nonatomic, strong) NSTimer *searchTimer;
 @property (nonatomic, strong) NSTimer *onlineTimer;
 @property (nonatomic, assign) BOOL scanning;
+@property (nonatomic, assign) BOOL didAutoRun;
 @end
 
 @implementation LibraryViewController
@@ -165,6 +166,42 @@ static NSString * const kHeaderId = @"KTVSectionHeaderView";
     [self updateChips];
     [self updateEmptyState];
 
+    // 应用首页磁贴传入的预设
+    if (self.initialArtist.length > 0) {
+        self.artistFilter = self.initialArtist;
+        self.category = KTVCategoryArtist;
+    }
+    if (self.initialPreset == 1) {
+        self.category = KTVCategoryRecent;
+    } else if (self.initialPreset == 2) {
+        self.category = KTVCategoryFrequent;
+    } else if (self.initialPreset == 3) {
+        self.category = KTVCategoryPinyin;
+        self.pinyinScroll.hidden = NO;
+    }
+    if (self.initialKeyword.length > 0) {
+        self.searchBar.text = self.initialKeyword;
+        self.searchKeyword = self.initialKeyword;
+    }
+    if (self.initialPreset == 1) {
+        self.title = @"已点歌曲";
+    } else if (self.initialPreset == 2) {
+        self.title = @"排行榜";
+    } else if (self.initialPreset == 3) {
+        self.title = @"拼音点歌";
+    } else if ([self.initialKeyword isEqualToString:@"KTV"]) {
+        self.title = @"高清 MV";
+    } else if (self.initialKeyword.length > 0) {
+        self.title = self.initialKeyword;
+    } else if (self.initialArtist.length > 0) {
+        self.title = @"歌手点歌";
+    } else if (self.focusSearchOnAppear) {
+        self.title = @"搜歌";
+    } else {
+        self.title = @"曲库";
+    }
+    [self updateChips];
+
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(libraryDidChange:)
                                                  name:LibraryDidChangeNotification
@@ -184,6 +221,19 @@ static NSString * const kHeaderId = @"KTVSectionHeaderView";
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     [self reloadFromDB];
+}
+
+- (void)viewDidAppear:(BOOL)animated {
+    [super viewDidAppear:animated];
+    if (self.didAutoRun) {
+        return;
+    }
+    self.didAutoRun = YES;
+    if (self.searchKeyword.length > 0) {
+        [self startOnlineSearch];
+    } else if (self.focusSearchOnAppear) {
+        [self.searchBar becomeFirstResponder];
+    }
 }
 
 #pragma mark - Layout
@@ -760,7 +810,7 @@ static NSString * const kHeaderId = @"KTVSectionHeaderView";
         if (self.pinyinLetter.length > 0) {
             title = [title stringByAppendingFormat:@" · 拼音 %@", self.pinyinLetter];
         }
-        title = [title stringByAppendingString:@"（点卡片投屏，长按删除）"];
+        title = [title stringByAppendingString:@"（点卡片点歌，可选本机/投屏；长按删除）"];
         header.titleLabel.text = title;
     }
     return header;
@@ -794,7 +844,7 @@ static NSString * const kHeaderId = @"KTVSectionHeaderView";
         [self showCorruptedAlertForSong:song];
         return;
     }
-    [self castSong:song];
+    [self requestPlayForSong:song];
 }
 
 - (void)refreshVisibleCells {
@@ -823,7 +873,7 @@ static NSString * const kHeaderId = @"KTVSectionHeaderView";
         return;
     }
     if (song.hasVocal && song.hasInst) {
-        [self castSong:song];
+        [self requestPlayForSong:song];
         return;
     }
     [self showToast:[NSString stringWithFormat:@"正在搜索「%@」%@…", song.displayTitle, song.hasVocal ? @"伴唱视频" : @"原唱视频"]];
@@ -940,7 +990,40 @@ static NSString * const kHeaderId = @"KTVSectionHeaderView";
     [self presentViewController:alert animated:YES completion:nil];
 }
 
-#pragma mark - Casting
+#pragma mark - Casting / local playback
+
+/// 点歌：让用户选择「本机播放」或「投屏到电视」
+- (void)requestPlayForSong:(Song *)song {
+    SongFileKind kind = [song defaultKind];
+    NSString *defaultKindText = (kind == SongFileKindInst) ? @"伴奏/伴唱" : @"原唱";
+    NSString *message = [NSString stringWithFormat:@"%@ - %@\n默认音轨：%@，进入后可切换原唱/伴奏", song.displayTitle, song.displayArtist, defaultKindText];
+    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:song.displayTitle
+                                                                   message:message
+                                                            preferredStyle:UIAlertControllerStyleActionSheet];
+    __weak typeof(self) weakSelf = self;
+    [sheet addAction:[UIAlertAction actionWithTitle:@"🎤 本机播放（iPad 播放）" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        [weakSelf playLocallySong:song];
+    }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:@"📺 投屏到电视（DLNA）" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        [weakSelf castSong:song];
+    }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
+    UIPopoverPresentationController *popover = sheet.popoverPresentationController;
+    if (popover) {
+        popover.sourceView = self.view;
+        popover.sourceRect = CGRectMake(self.view.bounds.size.width / 2.0, self.view.bounds.size.height / 2.0, 1.0, 1.0);
+        popover.permittedArrowDirections = 0;
+    }
+    [self presentViewController:sheet animated:YES completion:nil];
+}
+
+- (void)playLocallySong:(Song *)song {
+    NowPlayingViewController *nowPlaying = [[NowPlayingViewController alloc] init];
+    nowPlaying.initialSong = song;
+    nowPlaying.initialMode = NowPlayingModeLocal;
+    [self.navigationController pushViewController:nowPlaying animated:YES];
+    [nowPlaying playLocallyKind:[song defaultKind]];
+}
 
 - (void)castSong:(Song *)song {
     DLNAManager *dlna = [DLNAManager sharedManager];
@@ -950,6 +1033,7 @@ static NSString * const kHeaderId = @"KTVSectionHeaderView";
     }
     NowPlayingViewController *nowPlaying = [[NowPlayingViewController alloc] init];
     nowPlaying.initialSong = song;
+    nowPlaying.initialMode = NowPlayingModeCast;
     [self.navigationController pushViewController:nowPlaying animated:YES];
     // 默认音轨：有伴奏用伴奏，否则原唱
     [nowPlaying castKind:[song defaultKind]];

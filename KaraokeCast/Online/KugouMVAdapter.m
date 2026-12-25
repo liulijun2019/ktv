@@ -130,15 +130,32 @@ static NSString * const kKugouUserAgent =
             id object = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
             NSDictionary *mvdata = [object isKindOfClass:[NSDictionary class]] ? object[@"mvdata"] : nil;
             if ([mvdata isKindOfClass:[NSDictionary class]]) {
-                NSDictionary *hd = [mvdata[@"hd"] isKindOfClass:[NSDictionary class]] ? mvdata[@"hd"] : nil;
-                NSDictionary *sd = [mvdata[@"sd"] isKindOfClass:[NSDictionary class]] ? mvdata[@"sd"] : nil;
-                // 优先高清，超过 500MB 的老设备退而求其次用标清
-                long long hdSize = [hd[@"filesize"] longLongValue];
-                if (hd && hdSize > 0 && hdSize < 500LL * 1024 * 1024) {
-                    mediaURLString = [self firstURLInQuality:hd];
+                // 清晰度优先级：rq（超高清）→ sq（超清）→ hd（高清）→ sd（标清）→ flv
+                // 优先选最高清晰度；超过 500MB 的老设备上限时先记下，找不到更小的再退回用它
+                NSArray<NSString *> *qualityKeys = @[@"rq", @"sq", @"hd", @"sd", @"flv"];
+                NSDictionary *oversizeFallback = nil;
+                for (NSString *key in qualityKeys) {
+                    id qualityObj = mvdata[key];
+                    if (![qualityObj isKindOfClass:[NSDictionary class]]) {
+                        continue;
+                    }
+                    NSDictionary *quality = (NSDictionary *)qualityObj;
+                    NSString *candidate = [self firstURLInQuality:quality];
+                    if (candidate.length == 0) {
+                        continue;
+                    }
+                    long long size = [quality[@"filesize"] longLongValue];
+                    if (size >= 500LL * 1024 * 1024) {
+                        if (!oversizeFallback) {
+                            oversizeFallback = quality;
+                        }
+                        continue;
+                    }
+                    mediaURLString = candidate;
+                    break;
                 }
-                if (mediaURLString.length == 0 && sd) {
-                    mediaURLString = [self firstURLInQuality:sd];
+                if (mediaURLString.length == 0 && oversizeFallback) {
+                    mediaURLString = [self firstURLInQuality:oversizeFallback];
                 }
             }
             if (mediaURLString.length == 0) {

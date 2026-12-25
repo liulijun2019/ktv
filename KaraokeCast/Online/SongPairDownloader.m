@@ -430,6 +430,17 @@
                 score -= 20;
             }
         }
+        // 清晰度优先超高清：MvHashMark 放在 album 位（如 "超高清"/"超清"/"1080P"/"高清"）
+        NSString *mark = [song.album uppercaseString] ?: @"";
+        if ([mark rangeOfString:@"超高清"].location != NSNotFound || [mark rangeOfString:@"4K"].location != NSNotFound || [mark rangeOfString:@"蓝光"].location != NSNotFound) {
+            score += 18;
+        } else if ([mark rangeOfString:@"超清"].location != NSNotFound || [mark rangeOfString:@"1080P"].location != NSNotFound) {
+            score += 12;
+        } else if ([mark rangeOfString:@"高清"].location != NSNotFound || [mark rangeOfString:@"720P"].location != NSNotFound) {
+            score += 6;
+        } else if ([mark rangeOfString:@"标清"].location != NSNotFound) {
+            score -= 4;
+        }
         if (wantInst) {
             if ([song.title rangeOfString:@"伴奏"].location != NSNotFound) {
                 score += 8;

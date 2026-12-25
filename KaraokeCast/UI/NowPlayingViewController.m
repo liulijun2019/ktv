@@ -8,14 +8,17 @@
 #import "LyricsView.h"
 #import "CastDeviceViewController.h"
 #import "DLNAManager.h"
+#import "LocalPlaybackManager.h"
 #import "NetworkUtils.h"
+#import <AVFoundation/AVFoundation.h>
 #include <math.h>
 
 static const CGFloat kTopBarHeight = 56.0;
-static const CGFloat kBottomPanelHeight = 146.0;
+static const CGFloat kBottomPanelHeight = 176.0;
 
 @interface NowPlayingViewController ()
 @property (nonatomic, strong) CAGradientLayer *gradientLayer;
+@property (nonatomic, strong) AVPlayerLayer *videoLayer;
 @property (nonatomic, strong) UIView *topBar;
 @property (nonatomic, strong) UIButton *backButton;
 @property (nonatomic, strong) UILabel *titleLabel;
@@ -23,6 +26,7 @@ static const CGFloat kBottomPanelHeight = 146.0;
 @property (nonatomic, strong) UISegmentedControl *kindControl;
 @property (nonatomic, strong) LyricsView *lyricsView;
 @property (nonatomic, strong) UIView *bottomPanel;
+@property (nonatomic, strong) UISegmentedControl *modeControl;
 @property (nonatomic, strong) UILabel *statusLabel;
 @property (nonatomic, strong) UILabel *timeLeftLabel;
 @property (nonatomic, strong) UISlider *progressSlider;
@@ -34,7 +38,8 @@ static const CGFloat kBottomPanelHeight = 146.0;
 
 @property (nonatomic, assign) NSInteger loadedSongId;   // 已加载歌词的歌曲
 @property (nonatomic, assign) SongFileKind currentKind;
-@property (nonatomic, assign) BOOL casting;             // 投屏请求进行中
+@property (nonatomic, assign) NowPlayingMode mode;      // 本机播放 / 投屏
+@property (nonatomic, assign) BOOL casting;             // 播放/投屏请求进行中
 @property (nonatomic, assign) BOOL isSeeking;           // 用户正在拖动进度条
 @end
 
@@ -45,12 +50,15 @@ static const CGFloat kBottomPanelHeight = 146.0;
     if (self) {
         _loadedSongId = 0;
         _currentKind = SongFileKindVocal;
+        _mode = NowPlayingModeCast;
+        _initialMode = NowPlayingModeLocal;
     }
     return self;
 }
 
 - (void)viewDidLoad {
     [super viewDidLoad];
+    self.mode = self.initialMode;
     self.view.backgroundColor = [UIColor colorWithRed:0.06 green:0.07 blue:0.13 alpha:1.0];
 
     // 背景渐变
@@ -61,6 +69,13 @@ static const CGFloat kBottomPanelHeight = 146.0;
     self.gradientLayer.startPoint = CGPointMake(0.0, 0.0);
     self.gradientLayer.endPoint = CGPointMake(1.0, 1.0);
     [self.view.layer insertSublayer:self.gradientLayer atIndex:0];
+
+    // 本机播放视频画面层（位于歌词与各控件之下）
+    self.videoLayer = [AVPlayerLayer playerLayerWithPlayer:[LocalPlaybackManager sharedManager].player];
+    self.videoLayer.videoGravity = AVLayerVideoGravityResizeAspect;
+    self.videoLayer.backgroundColor = [UIColor blackColor].CGColor;
+    self.videoLayer.hidden = YES;
+    [self.view.layer insertSublayer:self.videoLayer above:self.gradientLayer];
 
     [self buildTopBar];
     [self buildLyricsView];
@@ -73,7 +88,7 @@ static const CGFloat kBottomPanelHeight = 146.0;
     [self.view addSubview:self.topBar];
 
     self.backButton = [UIButton buttonWithType:UIButtonTypeCustom];
-    [self.backButton setTitle:@"‹ 曲库" forState:UIControlStateNormal];
+    [self.backButton setTitle:@"‹ 返回" forState:UIControlStateNormal];
     [self.backButton setTitleColor:[UIColor colorWithWhite:1.0 alpha:0.9] forState:UIControlStateNormal];
     self.backButton.titleLabel.font = [UIFont systemFontOfSize:17.0];
     [self.backButton addTarget:self action:@selector(backTapped) forControlEvents:UIControlEventTouchUpInside];
@@ -108,6 +123,11 @@ static const CGFloat kBottomPanelHeight = 146.0;
     self.bottomPanel = [[UIView alloc] initWithFrame:CGRectZero];
     self.bottomPanel.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.06];
     [self.view addSubview:self.bottomPanel];
+
+    self.modeControl = [[UISegmentedControl alloc] initWithItems:@[@"本机播放", @"投屏电视"]];
+    self.modeControl.selectedSegmentIndex = (self.mode == NowPlayingModeLocal) ? 0 : 1;
+    [self.modeControl addTarget:self action:@selector(modeChanged) forControlEvents:UIControlEventValueChanged];
+    [self.bottomPanel addSubview:self.modeControl];
 
     self.statusLabel = [[UILabel alloc] initWithFrame:CGRectZero];
     self.statusLabel.font = [UIFont systemFontOfSize:12.5];
@@ -183,16 +203,19 @@ static const CGFloat kBottomPanelHeight = 146.0;
     CGFloat bottomY = h - kBottomPanelHeight - bottomInset;
     self.bottomPanel.frame = CGRectMake(0, bottomY, w, kBottomPanelHeight + bottomInset);
     self.lyricsView.frame = CGRectMake(0, top + kTopBarHeight, w, MAX(bottomY - top - kTopBarHeight, 0));
+    self.videoLayer.frame = self.lyricsView.frame;
 
-    self.statusLabel.frame = CGRectMake(16.0, 6.0, w - 32.0, 18.0);
-    self.timeLeftLabel.frame = CGRectMake(16.0, 30.0, 54.0, 28.0);
-    self.timeRightLabel.frame = CGRectMake(w - 70.0, 30.0, 54.0, 28.0);
-    self.progressSlider.frame = CGRectMake(74.0, 28.0, w - 148.0, 30.0);
+    CGFloat modeWidth = 230.0;
+    self.modeControl.frame = CGRectMake((w - modeWidth) / 2.0, 8.0, modeWidth, 30.0);
+    self.statusLabel.frame = CGRectMake(16.0, 43.0, w - 32.0, 18.0);
+    self.timeLeftLabel.frame = CGRectMake(16.0, 68.0, 54.0, 28.0);
+    self.timeRightLabel.frame = CGRectMake(w - 70.0, 68.0, 54.0, 28.0);
+    self.progressSlider.frame = CGRectMake(74.0, 66.0, w - 148.0, 30.0);
 
     CGFloat gap = 12.0;
     CGFloat margin = 20.0;
     CGFloat buttonW = (w - margin * 2.0 - gap * 3.0) / 4.0;
-    CGFloat buttonY = 70.0;
+    CGFloat buttonY = 106.0;
     CGFloat buttonH = 52.0;
     self.replayButton.frame = CGRectMake(margin, buttonY, buttonW, buttonH);
     self.playButton.frame = CGRectMake(margin + (buttonW + gap), buttonY, buttonW, buttonH);
@@ -210,6 +233,10 @@ static const CGFloat kBottomPanelHeight = 146.0;
                                              selector:@selector(managerStateChanged:)
                                                  name:DLNAManagerStateDidChangeNotification
                                                object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(managerStateChanged:)
+                                                 name:LocalPlaybackManagerStateDidChangeNotification
+                                               object:nil];
     [self refreshFromManager];
 }
 
@@ -218,6 +245,7 @@ static const CGFloat kBottomPanelHeight = 146.0;
     [self.navigationController setNavigationBarHidden:NO animated:animated];
     [UIApplication sharedApplication].idleTimerDisabled = NO;
     [[NSNotificationCenter defaultCenter] removeObserver:self name:DLNAManagerStateDidChangeNotification object:nil];
+    [[NSNotificationCenter defaultCenter] removeObserver:self name:LocalPlaybackManagerStateDidChangeNotification object:nil];
 }
 
 - (void)managerStateChanged:(NSNotification *)note {
@@ -227,33 +255,132 @@ static const CGFloat kBottomPanelHeight = 146.0;
 #pragma mark - Data sync
 
 - (Song *)displaySong {
-    Song *song = [DLNAManager sharedManager].currentSong;
-    return song ?: self.initialSong;
+    if (self.mode == NowPlayingModeLocal) {
+        return [LocalPlaybackManager sharedManager].currentSong ?: self.initialSong;
+    }
+    return [DLNAManager sharedManager].currentSong ?: self.initialSong;
+}
+
+- (SongFileKind)activeKindForSong:(Song *)song {
+    if (self.mode == NowPlayingModeLocal) {
+        LocalPlaybackManager *local = [LocalPlaybackManager sharedManager];
+        if (local.currentSong && local.currentSong.songId == song.songId) {
+            return local.currentKind;
+        }
+        return self.currentKind;
+    }
+    DLNAManager *dlna = [DLNAManager sharedManager];
+    if (dlna.currentSong && dlna.currentSong.songId == song.songId) {
+        return dlna.currentKind;
+    }
+    return self.currentKind;
 }
 
 - (void)refreshFromManager {
     if (!self.isViewLoaded) {
         return; // 视图尚未加载：viewDidLoad 会再同步一次
     }
-    DLNAManager *dlna = [DLNAManager sharedManager];
     Song *song = [self displaySong];
     if (!song) {
         return;
     }
-    BOOL isCurrentSong = (dlna.currentSong.songId == song.songId);
+    BOOL localMode = (self.mode == NowPlayingModeLocal);
 
     if (self.loadedSongId != song.songId) {
         self.loadedSongId = song.songId;
         [self loadLyricsForSong:song];
     }
-    if (isCurrentSong) {
-        self.currentKind = dlna.currentKind;
+    self.currentKind = [self activeKindForSong:song];
+
+    BOOL isCurrentSong = NO;
+    NSString *targetName = localMode ? @"本机" : @"未选择设备";
+    NSString *status = @"";
+    UIColor *statusColor = [UIColor colorWithWhite:1.0 alpha:0.7];
+    BOOL playing = NO;
+    NSTimeInterval pos = 0.0;
+    NSTimeInterval dur = song.duration;
+    BOOL hasActiveMedia = NO;
+    BOOL showVideo = NO;
+
+    if (localMode) {
+        LocalPlaybackManager *local = [LocalPlaybackManager sharedManager];
+        isCurrentSong = (local.currentSong != nil && local.currentSong.songId == song.songId);
+        targetName = @"本机";
+        LocalPlaybackState st = isCurrentSong ? local.state : LocalPlaybackStateIdle;
+        if (self.casting) {
+            status = @"正在本机加载…";
+        } else {
+            switch (st) {
+                case LocalPlaybackStateIdle:
+                    status = @"未在本机播放";
+                    break;
+                case LocalPlaybackStateBuffering:
+                    status = @"正在加载…";
+                    break;
+                case LocalPlaybackStatePlaying:
+                    status = @"正在本机播放";
+                    break;
+                case LocalPlaybackStatePaused:
+                    status = @"已暂停";
+                    break;
+                case LocalPlaybackStateStopped:
+                    status = @"已停止（点「播放」重新开始）";
+                    break;
+                case LocalPlaybackStateError:
+                    status = [NSString stringWithFormat:@"播放出错：%@", local.lastErrorMessage.length > 0 ? local.lastErrorMessage : @"未知错误"];
+                    statusColor = [UIColor colorWithRed:1.0 green:0.45 blue:0.4 alpha:1.0];
+                    break;
+            }
+        }
+        playing = (!self.casting && isCurrentSong && st == LocalPlaybackStatePlaying);
+        pos = isCurrentSong ? local.position : 0.0;
+        if (isCurrentSong && local.duration > 0) {
+            dur = local.duration;
+        }
+        hasActiveMedia = (isCurrentSong && local.hasActiveMedia);
+        showVideo = (isCurrentSong && local.hasActiveMedia && local.isVideo
+                     && st != LocalPlaybackStateIdle && st != LocalPlaybackStateError);
+    } else {
+        DLNAManager *dlna = [DLNAManager sharedManager];
+        isCurrentSong = (dlna.currentSong != nil && dlna.currentSong.songId == song.songId);
+        targetName = dlna.currentDevice ? [dlna.currentDevice displayName] : @"未选择设备";
+        DLNAPlaybackState st = isCurrentSong ? dlna.playbackState : DLNAPlaybackStateIdle;
+        if (self.casting) {
+            status = [NSString stringWithFormat:@"正在投屏到 %@…", targetName];
+        } else {
+            switch (st) {
+                case DLNAPlaybackStateIdle:
+                    status = @"未在投屏";
+                    break;
+                case DLNAPlaybackStateTransitioning:
+                    status = @"电视缓冲中…";
+                    break;
+                case DLNAPlaybackStatePlaying:
+                    status = [NSString stringWithFormat:@"正在播放 · %@", targetName];
+                    break;
+                case DLNAPlaybackStatePaused:
+                    status = @"已暂停";
+                    break;
+                case DLNAPlaybackStateStopped:
+                    status = @"已停止（点「播放」重新开始）";
+                    break;
+                case DLNAPlaybackStateError:
+                    status = [NSString stringWithFormat:@"投屏出错：%@", dlna.lastErrorMessage];
+                    statusColor = [UIColor colorWithRed:1.0 green:0.45 blue:0.4 alpha:1.0];
+                    break;
+            }
+        }
+        playing = (!self.casting && isCurrentSong && st == DLNAPlaybackStatePlaying);
+        pos = isCurrentSong ? dlna.position : 0.0;
+        if (isCurrentSong && dlna.duration > 0) {
+            dur = dlna.duration;
+        }
+        hasActiveMedia = (isCurrentSong && dlna.hasActiveMedia);
     }
 
-    NSString *deviceName = dlna.currentDevice ? [dlna.currentDevice displayName] : @"未选择设备";
     NSString *kindName = (self.currentKind == SongFileKindInst) ? @"伴奏" : @"原唱";
     self.titleLabel.text = song.displayTitle;
-    self.subtitleLabel.text = [NSString stringWithFormat:@"%@ · %@ · %@", song.displayArtist, kindName, deviceName];
+    self.subtitleLabel.text = [NSString stringWithFormat:@"%@ · %@ · %@", song.displayArtist, kindName, targetName];
 
     // 原唱/伴奏可用性
     NSInteger seg = (self.currentKind == SongFileKindInst) ? 1 : 0;
@@ -263,48 +390,20 @@ static const CGFloat kBottomPanelHeight = 146.0;
     [self.kindControl setEnabled:song.hasVocal forSegmentAtIndex:0];
     [self.kindControl setEnabled:song.hasInst forSegmentAtIndex:1];
 
-    // 状态文字
-    DLNAPlaybackState state = isCurrentSong ? dlna.playbackState : DLNAPlaybackStateIdle;
-    NSString *status = @"";
-    UIColor *statusColor = [UIColor colorWithWhite:1.0 alpha:0.7];
-    if (self.casting) {
-        status = [NSString stringWithFormat:@"正在投屏到 %@…", deviceName];
-    } else {
-        switch (state) {
-            case DLNAPlaybackStateIdle:
-                status = @"未在投屏";
-                break;
-            case DLNAPlaybackStateTransitioning:
-                status = @"电视缓冲中…";
-                break;
-            case DLNAPlaybackStatePlaying:
-                status = [NSString stringWithFormat:@"正在播放 · %@", deviceName];
-                break;
-            case DLNAPlaybackStatePaused:
-                status = @"已暂停";
-                break;
-            case DLNAPlaybackStateStopped:
-                status = @"已停止（点「播放」重新开始）";
-                break;
-            case DLNAPlaybackStateError:
-                status = [NSString stringWithFormat:@"投屏出错：%@", dlna.lastErrorMessage];
-                statusColor = [UIColor colorWithRed:1.0 green:0.45 blue:0.4 alpha:1.0];
-                break;
-        }
+    // 播放方式
+    NSInteger modeSeg = localMode ? 0 : 1;
+    if (self.modeControl.selectedSegmentIndex != modeSeg) {
+        self.modeControl.selectedSegmentIndex = modeSeg;
     }
+
     self.statusLabel.text = status;
     self.statusLabel.textColor = statusColor;
-
-    BOOL playing = (!self.casting && isCurrentSong && state == DLNAPlaybackStatePlaying);
     [self.playButton setTitle:(playing ? @"暂停" : @"播放") forState:UIControlStateNormal];
 
-    // 进度与歌词
-    NSTimeInterval pos = isCurrentSong ? dlna.position : 0;
-    NSTimeInterval dur = isCurrentSong ? dlna.duration : song.duration;
     if (dur <= 0) {
         dur = song.duration;
     }
-    self.progressSlider.enabled = (isCurrentSong && dlna.hasActiveMedia && dur > 0);
+    self.progressSlider.enabled = (hasActiveMedia && dur > 0);
     if (!self.isSeeking) {
         self.progressSlider.value = (dur > 0) ? (float)(pos / dur) : 0.0f;
         self.progressSlider.maximumValue = 1.0f;
@@ -314,6 +413,7 @@ static const CGFloat kBottomPanelHeight = 146.0;
     if (isCurrentSong) {
         [self.lyricsView updateWithTime:pos];
     }
+    self.videoLayer.hidden = !showVideo;
 }
 
 - (void)loadLyricsForSong:(Song *)song {
@@ -328,13 +428,17 @@ static const CGFloat kBottomPanelHeight = 146.0;
     }
 }
 
-#pragma mark - Casting
+#pragma mark - Playback start
 
 - (void)castKind:(SongFileKind)kind {
-    Song *song = self.initialSong ?: [DLNAManager sharedManager].currentSong;
+    Song *song = self.initialSong ?: [self displaySong];
+    if (!song) {
+        song = [DLNAManager sharedManager].currentSong;
+    }
     if (!song) {
         return;
     }
+    self.mode = NowPlayingModeCast;
     self.currentKind = kind;
     self.casting = YES;
     [self refreshFromManager];
@@ -352,6 +456,72 @@ static const CGFloat kBottomPanelHeight = 146.0;
     }];
 }
 
+- (void)playLocallyKind:(SongFileKind)kind {
+    Song *song = self.initialSong ?: [self displaySong];
+    if (!song) {
+        song = [LocalPlaybackManager sharedManager].currentSong;
+    }
+    if (!song) {
+        return;
+    }
+    self.mode = NowPlayingModeLocal;
+    self.currentKind = kind;
+    self.casting = YES;
+    [self refreshFromManager];
+    __weak typeof(self) weakSelf = self;
+    [[LocalPlaybackManager sharedManager] playSong:song kind:kind completion:^(NSError *error) {
+        typeof(self) strongSelf = weakSelf;
+        if (!strongSelf) {
+            return;
+        }
+        strongSelf.casting = NO;
+        [strongSelf refreshFromManager];
+        if (error) {
+            [strongSelf showLocalErrorAlert:error];
+        }
+    }];
+}
+
+#pragma mark - Mode / kind switching
+
+- (void)modeChanged {
+    NowPlayingMode target = (self.modeControl.selectedSegmentIndex == 0) ? NowPlayingModeLocal : NowPlayingModeCast;
+    if (target == self.mode) {
+        return;
+    }
+    Song *song = [self displaySong];
+    if (!song) {
+        [self refreshFromManager];
+        return;
+    }
+    SongFileKind kind = self.currentKind;
+    if (![song hasFileForKind:kind]) {
+        kind = [song defaultKind];
+    }
+    if (target == NowPlayingModeLocal) {
+        // 切到本机播放：先停止投屏，避免双份声音
+        [[DLNAManager sharedManager] stopWithCompletion:nil];
+        if (!self.initialSong) {
+            self.initialSong = song;
+        }
+        [self playLocallyKind:kind];
+    } else {
+        [[LocalPlaybackManager sharedManager] stopWithCompletion:nil];
+        DLNAManager *dlna = [DLNAManager sharedManager];
+        if (!self.initialSong) {
+            self.initialSong = song;
+        }
+        if (!dlna.currentDevice) {
+            self.mode = NowPlayingModeCast;
+            self.currentKind = kind;
+            [self refreshFromManager];
+            [self presentDevicePicker];
+        } else {
+            [self castKind:kind];
+        }
+    }
+}
+
 - (void)kindChanged {
     Song *song = [self displaySong];
     if (!song) {
@@ -360,6 +530,17 @@ static const CGFloat kBottomPanelHeight = 146.0;
     SongFileKind kind = (self.kindControl.selectedSegmentIndex == 1) ? SongFileKindInst : SongFileKindVocal;
     if (![song hasFileForKind:kind]) {
         [self refreshFromManager];
+        return;
+    }
+    if (self.mode == NowPlayingModeLocal) {
+        LocalPlaybackManager *local = [LocalPlaybackManager sharedManager];
+        BOOL isCurrentSong = (local.currentSong != nil && local.currentSong.songId == song.songId);
+        LocalPlaybackState st = local.state;
+        if (isCurrentSong && local.currentKind == kind
+            && (st == LocalPlaybackStatePlaying || st == LocalPlaybackStatePaused || st == LocalPlaybackStateBuffering)) {
+            return; // 已是当前播放的音轨
+        }
+        [self playLocallyKind:kind];
         return;
     }
     DLNAManager *dlna = [DLNAManager sharedManager];
@@ -379,13 +560,31 @@ static const CGFloat kBottomPanelHeight = 146.0;
 }
 
 - (void)playTapped {
-    DLNAManager *dlna = [DLNAManager sharedManager];
     Song *song = [self displaySong];
     if (!song || self.casting) {
         return;
     }
-    BOOL isCurrentSong = (dlna.currentSong.songId == song.songId);
     __weak typeof(self) weakSelf = self;
+    if (self.mode == NowPlayingModeLocal) {
+        LocalPlaybackManager *local = [LocalPlaybackManager sharedManager];
+        BOOL isCurrentSong = (local.currentSong != nil && local.currentSong.songId == song.songId);
+        if (isCurrentSong && local.state == LocalPlaybackStatePlaying) {
+            [local pauseWithCompletion:nil];
+            return;
+        }
+        if (isCurrentSong && local.hasActiveMedia) {
+            [local playWithCompletion:^(NSError *error) {
+                if (error) {
+                    [weakSelf playLocallyKind:weakSelf.currentKind];
+                }
+            }];
+            return;
+        }
+        [self playLocallyKind:self.currentKind];
+        return;
+    }
+    DLNAManager *dlna = [DLNAManager sharedManager];
+    BOOL isCurrentSong = (dlna.currentSong.songId == song.songId);
     if (isCurrentSong && dlna.playbackState == DLNAPlaybackStatePlaying) {
         [dlna pauseWithCompletion:^(NSError *error) {
             if (error) {
@@ -408,6 +607,10 @@ static const CGFloat kBottomPanelHeight = 146.0;
 
 - (void)stopTapped {
     __weak typeof(self) weakSelf = self;
+    if (self.mode == NowPlayingModeLocal) {
+        [[LocalPlaybackManager sharedManager] stopWithCompletion:nil];
+        return;
+    }
     [[DLNAManager sharedManager] stopWithCompletion:^(NSError *error) {
         if (error) {
             [weakSelf showErrorAlert:error];
@@ -416,17 +619,37 @@ static const CGFloat kBottomPanelHeight = 146.0;
 }
 
 - (void)replayTapped {
-    DLNAManager *dlna = [DLNAManager sharedManager];
     Song *song = [self displaySong];
     if (!song || self.casting) {
         return;
     }
+    __weak typeof(self) weakSelf = self;
+    if (self.mode == NowPlayingModeLocal) {
+        LocalPlaybackManager *local = [LocalPlaybackManager sharedManager];
+        BOOL isCurrentSong = (local.currentSong != nil && local.currentSong.songId == song.songId);
+        if (!isCurrentSong || !local.hasActiveMedia) {
+            [self playLocallyKind:self.currentKind];
+            return;
+        }
+        [local seekToSeconds:0 completion:^(NSError *error) {
+            typeof(self) strongSelf = weakSelf;
+            if (!strongSelf) {
+                return;
+            }
+            if (error) {
+                [strongSelf showLocalErrorAlert:error];
+                return;
+            }
+            [local playWithCompletion:nil];
+        }];
+        return;
+    }
+    DLNAManager *dlna = [DLNAManager sharedManager];
     BOOL isCurrentSong = (dlna.currentSong.songId == song.songId);
     if (!isCurrentSong || !dlna.hasActiveMedia) {
         [self castKind:self.currentKind];
         return;
     }
-    __weak typeof(self) weakSelf = self;
     [dlna seekToSeconds:0 completion:^(NSError *error) {
         typeof(self) strongSelf = weakSelf;
         if (!strongSelf) {
@@ -443,6 +666,15 @@ static const CGFloat kBottomPanelHeight = 146.0;
 }
 
 - (void)nextTapped {
+    if (self.mode == NowPlayingModeLocal) {
+        LocalPlaybackManager *local = [LocalPlaybackManager sharedManager];
+        Song *song = [self displaySong];
+        if (song && local.currentSong.songId == song.songId && local.hasActiveMedia) {
+            [local stopWithCompletion:nil];
+        }
+        [self.navigationController popViewControllerAnimated:YES];
+        return;
+    }
     DLNAManager *dlna = [DLNAManager sharedManager];
     Song *song = [self displaySong];
     if (song && dlna.currentSong.songId == song.songId && dlna.hasActiveMedia) {
@@ -457,12 +689,24 @@ static const CGFloat kBottomPanelHeight = 146.0;
     self.isSeeking = YES;
 }
 
+- (NSTimeInterval)currentDurationForSlider {
+    Song *song = [self displaySong];
+    if (self.mode == NowPlayingModeLocal) {
+        LocalPlaybackManager *local = [LocalPlaybackManager sharedManager];
+        if (local.duration > 0) {
+            return local.duration;
+        }
+        return song.duration;
+    }
+    DLNAManager *dlna = [DLNAManager sharedManager];
+    return dlna.duration > 0 ? dlna.duration : song.duration;
+}
+
 - (void)sliderValueChanged {
     if (!self.isSeeking) {
         return;
     }
-    DLNAManager *dlna = [DLNAManager sharedManager];
-    NSTimeInterval dur = dlna.duration > 0 ? dlna.duration : [self displaySong].duration;
+    NSTimeInterval dur = [self currentDurationForSlider];
     self.timeLeftLabel.text = [NetworkUtils formatDuration:self.progressSlider.value * dur];
 }
 
@@ -471,15 +715,29 @@ static const CGFloat kBottomPanelHeight = 146.0;
         return;
     }
     self.isSeeking = NO;
-    DLNAManager *dlna = [DLNAManager sharedManager];
     Song *song = [self displaySong];
-    NSTimeInterval dur = dlna.duration > 0 ? dlna.duration : song.duration;
+    NSTimeInterval dur = [self currentDurationForSlider];
+    NSTimeInterval target = self.progressSlider.value * dur;
+    __weak typeof(self) weakSelf = self;
+    if (self.mode == NowPlayingModeLocal) {
+        LocalPlaybackManager *local = [LocalPlaybackManager sharedManager];
+        if (!song || local.currentSong.songId != song.songId || !local.hasActiveMedia || dur <= 0) {
+            [self refreshFromManager];
+            return;
+        }
+        [local seekToSeconds:target completion:^(NSError *error) {
+            if (error) {
+                [weakSelf showLocalErrorAlert:error];
+            }
+            [weakSelf refreshFromManager];
+        }];
+        return;
+    }
+    DLNAManager *dlna = [DLNAManager sharedManager];
     if (!song || dlna.currentSong.songId != song.songId || !dlna.hasActiveMedia || dur <= 0) {
         [self refreshFromManager];
         return;
     }
-    NSTimeInterval target = self.progressSlider.value * dur;
-    __weak typeof(self) weakSelf = self;
     [dlna seekToSeconds:target completion:^(NSError *error) {
         if (error) {
             [weakSelf showErrorAlert:error];
@@ -490,9 +748,9 @@ static const CGFloat kBottomPanelHeight = 146.0;
 
 #pragma mark - Error / device picker
 
-- (void)showErrorAlert:(NSError *)error {
+- (void)presentAlert:(UIAlertController *)alert retry:(void (^)(void))retry {
     if (!self.isViewLoaded || self.view.window == nil || self.presentedViewController) {
-        // 页面可能还在 push 动画中（尚未进入窗口）：稍后重试一次
+        // 页面可能还在 push 动画中（尚未进入窗口）：稍后重试
         __weak typeof(self) weakSelf = self;
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.8 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             typeof(self) strongSelf = weakSelf;
@@ -500,18 +758,47 @@ static const CGFloat kBottomPanelHeight = 146.0;
                 return;
             }
             if (strongSelf.isViewLoaded && strongSelf.view.window != nil && !strongSelf.presentedViewController) {
-                [strongSelf showErrorAlert:error];
+                [strongSelf presentViewController:alert animated:YES completion:nil];
+            } else if (retry) {
+                retry();
             }
         });
         return;
     }
-    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"投屏失败" message:error.localizedDescription preferredStyle:UIAlertControllerStyleAlert];
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
+- (void)showLocalErrorAlert:(NSError *)error {
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"本机播放失败"
+                                                                   message:error.localizedDescription
+                                                            preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:@"好" style:UIAlertActionStyleCancel handler:nil]];
+    __weak typeof(self) weakSelf = self;
+    [alert addAction:[UIAlertAction actionWithTitle:@"改用投屏电视" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        typeof(self) strongSelf = weakSelf;
+        if (!strongSelf) {
+            return;
+        }
+        strongSelf.modeControl.selectedSegmentIndex = 1;
+        [strongSelf modeChanged];
+    }]];
+    [self presentAlert:alert retry:^{
+        [weakSelf showLocalErrorAlert:error];
+    }];
+}
+
+- (void)showErrorAlert:(NSError *)error {
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"投屏失败"
+                                                                   message:error.localizedDescription
+                                                            preferredStyle:UIAlertControllerStyleAlert];
     [alert addAction:[UIAlertAction actionWithTitle:@"好" style:UIAlertActionStyleCancel handler:nil]];
     __weak typeof(self) weakSelf = self;
     [alert addAction:[UIAlertAction actionWithTitle:@"重新选择设备" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
         [weakSelf presentDevicePicker];
     }]];
-    [self presentViewController:alert animated:YES completion:nil];
+    [self presentAlert:alert retry:^{
+        [weakSelf showErrorAlert:error];
+    }];
 }
 
 - (void)presentDevicePicker {

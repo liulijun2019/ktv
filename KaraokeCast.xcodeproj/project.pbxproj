@@ -34,6 +34,7 @@
 		40A676CD29836F72BDC5855C /* HTTPServer.m in Sources */ = {isa = PBXBuildFile; fileRef = 12D8CDE87BE7CD1E0919A990 /* HTTPServer.m */; };
 		E0219235FAD440CBDF69A04C /* SSDPDiscovery.m in Sources */ = {isa = PBXBuildFile; fileRef = B097FB891A6468F01661A2EA /* SSDPDiscovery.m */; };
 		F2F4F1242222321D73B08B7C /* UPnPSoapClient.m in Sources */ = {isa = PBXBuildFile; fileRef = FD96FCB4A127407B499760DD /* UPnPSoapClient.m */; };
+		597F0381FE3FD0341DB91C7B /* LocalPlaybackManager.m in Sources */ = {isa = PBXBuildFile; fileRef = 01D0843EAA246DC403301FCD /* LocalPlaybackManager.m */; };
 		AACFBBA2C5CF5638EC944747 /* LyricsParser.m in Sources */ = {isa = PBXBuildFile; fileRef = B783597334E68A3ABCAEF2FF /* LyricsParser.m */; };
 		B51BBA78F5C583D000FBEB75 /* LyricsView.m in Sources */ = {isa = PBXBuildFile; fileRef = 77B3C200D623AE6ED481199B /* LyricsView.m */; };
 		846D56FF9C42935C94BF54B0 /* APISourceEditViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 663C1BAE6C38B19D5FF7CBA6 /* APISourceEditViewController.m */; };
@@ -43,6 +44,7 @@
 		9A42294C25410F84D2967AA0 /* CoverLoader.m in Sources */ = {isa = PBXBuildFile; fileRef = 290008C335B9BD8F3F02F6C9 /* CoverLoader.m */; };
 		86CA255EB201CE6849382782 /* DownloadCell.m in Sources */ = {isa = PBXBuildFile; fileRef = EE086F78EED552AAF37EA660 /* DownloadCell.m */; };
 		77D024407DC19FAEDAF64AB3 /* DownloadListViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = DF8707E31AE43D6065D328CF /* DownloadListViewController.m */; };
+		BDDF19A6AD3D7E8C5DCFB956 /* KTVHomeViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 2EF0FC0447DD2748EC8956CF /* KTVHomeViewController.m */; };
 		249CFB7FF134D8C8B420881B /* KTVOnlineCardCell.m in Sources */ = {isa = PBXBuildFile; fileRef = 7531EBEFB452C391E27D6CC5 /* KTVOnlineCardCell.m */; };
 		31734E94BD19AE1A8E8CB813 /* KTVSectionHeaderView.m in Sources */ = {isa = PBXBuildFile; fileRef = EDA756046C138DBE4D721128 /* KTVSectionHeaderView.m */; };
 		D3FF24A490CE023AD644FBAC /* KTVSongCardCell.m in Sources */ = {isa = PBXBuildFile; fileRef = EAFB066E7DB681E66EE7954E /* KTVSongCardCell.m */; };
@@ -114,6 +116,8 @@
 		B097FB891A6468F01661A2EA /* SSDPDiscovery.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SSDPDiscovery.m; sourceTree = "<group>"; };
 		210FB122CFD0B3E2EFE22AAF /* UPnPSoapClient.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = UPnPSoapClient.h; sourceTree = "<group>"; };
 		FD96FCB4A127407B499760DD /* UPnPSoapClient.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = UPnPSoapClient.m; sourceTree = "<group>"; };
+		11F2F7E8667E456EE80866B8 /* LocalPlaybackManager.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LocalPlaybackManager.h; sourceTree = "<group>"; };
+		01D0843EAA246DC403301FCD /* LocalPlaybackManager.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = LocalPlaybackManager.m; sourceTree = "<group>"; };
 		EC267BB973B2AC42800973BD /* LyricsParser.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LyricsParser.h; sourceTree = "<group>"; };
 		B783597334E68A3ABCAEF2FF /* LyricsParser.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = LyricsParser.m; sourceTree = "<group>"; };
 		46A9A7E1E236CB92C3D58805 /* LyricsView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LyricsView.h; sourceTree = "<group>"; };
@@ -132,6 +136,8 @@
 		EE086F78EED552AAF37EA660 /* DownloadCell.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = DownloadCell.m; sourceTree = "<group>"; };
 		C08099999034FECD7E8DA2D8 /* DownloadListViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = DownloadListViewController.h; sourceTree = "<group>"; };
 		DF8707E31AE43D6065D328CF /* DownloadListViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = DownloadListViewController.m; sourceTree = "<group>"; };
+		EAD34AA68C853B0B1666EF6B /* KTVHomeViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KTVHomeViewController.h; sourceTree = "<group>"; };
+		2EF0FC0447DD2748EC8956CF /* KTVHomeViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KTVHomeViewController.m; sourceTree = "<group>"; };
 		57AC9E69A837F6A0373A9FBF /* KTVOnlineCardCell.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KTVOnlineCardCell.h; sourceTree = "<group>"; };
 		7531EBEFB452C391E27D6CC5 /* KTVOnlineCardCell.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KTVOnlineCardCell.m; sourceTree = "<group>"; };
 		EE4533CC625C413F08731E8F /* KTVSectionHeaderView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KTVSectionHeaderView.h; sourceTree = "<group>"; };
@@ -294,6 +300,8 @@
 		844F4C0D1F5F7B5EF538C61F /* Playback */ = {
 			isa = PBXGroup;
 			children = (
+				11F2F7E8667E456EE80866B8 /* LocalPlaybackManager.h */,
+				01D0843EAA246DC403301FCD /* LocalPlaybackManager.m */,
 				EC267BB973B2AC42800973BD /* LyricsParser.h */,
 				B783597334E68A3ABCAEF2FF /* LyricsParser.m */,
 				46A9A7E1E236CB92C3D58805 /* LyricsView.h */,
@@ -319,6 +327,8 @@
 				EE086F78EED552AAF37EA660 /* DownloadCell.m */,
 				C08099999034FECD7E8DA2D8 /* DownloadListViewController.h */,
 				DF8707E31AE43D6065D328CF /* DownloadListViewController.m */,
+				EAD34AA68C853B0B1666EF6B /* KTVHomeViewController.h */,
+				2EF0FC0447DD2748EC8956CF /* KTVHomeViewController.m */,
 				57AC9E69A837F6A0373A9FBF /* KTVOnlineCardCell.h */,
 				7531EBEFB452C391E27D6CC5 /* KTVOnlineCardCell.m */,
 				EE4533CC625C413F08731E8F /* KTVSectionHeaderView.h */,
@@ -451,6 +461,7 @@
 				40A676CD29836F72BDC5855C /* HTTPServer.m in Sources */,
 				E0219235FAD440CBDF69A04C /* SSDPDiscovery.m in Sources */,
 				F2F4F1242222321D73B08B7C /* UPnPSoapClient.m in Sources */,
+				597F0381FE3FD0341DB91C7B /* LocalPlaybackManager.m in Sources */,
 				AACFBBA2C5CF5638EC944747 /* LyricsParser.m in Sources */,
 				B51BBA78F5C583D000FBEB75 /* LyricsView.m in Sources */,
 				846D56FF9C42935C94BF54B0 /* APISourceEditViewController.m in Sources */,
@@ -460,6 +471,7 @@
 				9A42294C25410F84D2967AA0 /* CoverLoader.m in Sources */,
 				86CA255EB201CE6849382782 /* DownloadCell.m in Sources */,
 				77D024407DC19FAEDAF64AB3 /* DownloadListViewController.m in Sources */,
+				BDDF19A6AD3D7E8C5DCFB956 /* KTVHomeViewController.m in Sources */,
 				249CFB7FF134D8C8B420881B /* KTVOnlineCardCell.m in Sources */,
 				31734E94BD19AE1A8E8CB813 /* KTVSectionHeaderView.m in Sources */,
 				D3FF24A490CE023AD644FBAC /* KTVSongCardCell.m in Sources */,

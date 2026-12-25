@@ -6,6 +6,7 @@
 #import "MiniPlayerView.h"
 #import "CoverLoader.h"
 #import "DLNAManager.h"
+#import "LocalPlaybackManager.h"
 #include <math.h>
 
 const CGFloat kMiniPlayerHeight = 56.0;
@@ -17,6 +18,7 @@ const CGFloat kMiniPlayerHeight = 56.0;
 @property (nonatomic, strong) UIButton *playButton;
 @property (nonatomic, assign) NSInteger currentSongId;
 @property (nonatomic, strong) Song *currentSong;
+@property (nonatomic, assign) BOOL useLocal; // 当前展示的是本机播放还是投屏
 @end
 
 @implementation MiniPlayerView
@@ -62,6 +64,10 @@ const CGFloat kMiniPlayerHeight = 56.0;
         [[NSNotificationCenter defaultCenter] addObserver:self
                                                  selector:@selector(managerStateChanged:)
                                                      name:DLNAManagerStateDidChangeNotification
+                                                   object:nil];
+        [[NSNotificationCenter defaultCenter] addObserver:self
+                                                 selector:@selector(managerStateChanged:)
+                                                     name:LocalPlaybackManagerStateDidChangeNotification
                                                    object:nil];
         [self refresh];
     }
@@ -109,6 +115,25 @@ const CGFloat kMiniPlayerHeight = 56.0;
 }
 
 - (void)playTapped {
+    if (self.useLocal) {
+        LocalPlaybackManager *local = [LocalPlaybackManager sharedManager];
+        Song *song = local.currentSong;
+        if (!song) {
+            return;
+        }
+        if (local.state == LocalPlaybackStatePlaying) {
+            [local pauseWithCompletion:nil];
+        } else if (local.hasActiveMedia) {
+            [local playWithCompletion:^(NSError *error) {
+                if (error) {
+                    [local playSong:song kind:local.currentKind completion:nil];
+                }
+            }];
+        } else {
+            [local playSong:song kind:local.currentKind completion:nil];
+        }
+        return;
+    }
     DLNAManager *dlna = [DLNAManager sharedManager];
     Song *song = dlna.currentSong;
     if (!song) {
@@ -129,15 +154,35 @@ const CGFloat kMiniPlayerHeight = 56.0;
 
 #pragma mark - Refresh
 
+- (NSString *)stateTextForLocal:(LocalPlaybackManager *)local {
+    NSString *kind = (local.currentKind == SongFileKindInst) ? @"伴奏" : @"原唱";
+    switch (local.state) {
+        case LocalPlaybackStateIdle:
+            return @"未在本机播放";
+        case LocalPlaybackStateBuffering:
+            return [NSString stringWithFormat:@"本机加载中… · %@", kind];
+        case LocalPlaybackStatePlaying:
+            return [NSString stringWithFormat:@"本机播放中 · %@", kind];
+        case LocalPlaybackStatePaused:
+            return [NSString stringWithFormat:@"已暂停 · 本机 · %@", kind];
+        case LocalPlaybackStateStopped:
+            return @"已停止 · 本机";
+        case LocalPlaybackStateError:
+            return local.lastErrorMessage.length > 0 ? [NSString stringWithFormat:@"播放出错：%@", local.lastErrorMessage] : @"播放出错";
+    }
+    return @"";
+}
+
 - (NSString *)stateTextForManager:(DLNAManager *)dlna {
     NSString *device = dlna.currentDevice.displayName ?: @"未选择设备";
+    NSString *kind = (dlna.currentKind == SongFileKindInst) ? @"伴奏" : @"原唱";
     switch (dlna.playbackState) {
         case DLNAPlaybackStateIdle:
             return [NSString stringWithFormat:@"未投屏 · %@", device];
         case DLNAPlaybackStateTransitioning:
             return [NSString stringWithFormat:@"正在缓冲… · %@", device];
         case DLNAPlaybackStatePlaying:
-            return [NSString stringWithFormat:@"正在播放 · %@ · %@", [Song kindFolderName:dlna.currentKind], device];
+            return [NSString stringWithFormat:@"投屏播放中 · %@ · %@", kind, device];
         case DLNAPlaybackStatePaused:
             return [NSString stringWithFormat:@"已暂停 · %@", device];
         case DLNAPlaybackStateStopped:
@@ -149,18 +194,50 @@ const CGFloat kMiniPlayerHeight = 56.0;
 }
 
 - (void)refresh {
+    LocalPlaybackManager *local = [LocalPlaybackManager sharedManager];
     DLNAManager *dlna = [DLNAManager sharedManager];
-    Song *song = dlna.currentSong;
-    self.currentSong = song;
-    self.hidden = (song == nil);
-    if (!song) {
+
+    BOOL localBusy = local.currentSong != nil && (local.state == LocalPlaybackStatePlaying || local.state == LocalPlaybackStateBuffering || local.state == LocalPlaybackStatePaused);
+    BOOL dlnaBusy = dlna.currentSong != nil && (dlna.playbackState == DLNAPlaybackStatePlaying || dlna.playbackState == DLNAPlaybackStateTransitioning || dlna.playbackState == DLNAPlaybackStatePaused);
+
+    BOOL showLocal = NO;
+    Song *song = nil;
+    if (localBusy) {
+        showLocal = YES;
+        song = local.currentSong;
+    } else if (dlnaBusy) {
+        showLocal = NO;
+        song = dlna.currentSong;
+    } else if (local.currentSong && dlna.currentSong) {
+        showLocal = (local.state != LocalPlaybackStateIdle);
+        song = showLocal ? local.currentSong : dlna.currentSong;
+    } else if (local.currentSong) {
+        showLocal = YES;
+        song = local.currentSong;
+    } else if (dlna.currentSong) {
+        showLocal = NO;
+        song = dlna.currentSong;
+    }
+    if (!song || (local.state == LocalPlaybackStateIdle && dlna.playbackState == DLNAPlaybackStateIdle && local.currentSong == nil && dlna.currentSong == nil)) {
+        self.currentSong = nil;
+        self.hidden = YES;
         return;
     }
+
+    self.useLocal = showLocal;
+    self.currentSong = song;
+    self.hidden = NO;
     self.titleLabel.text = [NSString stringWithFormat:@"%@ - %@", song.displayTitle, song.displayArtist];
-    self.stateLabel.text = [self stateTextForManager:dlna];
-    self.playButton.hidden = (dlna.playbackState == DLNAPlaybackStateTransitioning);
+    if (showLocal) {
+        self.stateLabel.text = [self stateTextForLocal:local];
+        self.playButton.hidden = (local.state == LocalPlaybackStateBuffering);
+        [self.playButton setTitle:(local.state == LocalPlaybackStatePlaying ? @"⏸" : @"▶") forState:UIControlStateNormal];
+    } else {
+        self.stateLabel.text = [self stateTextForManager:dlna];
+        self.playButton.hidden = (dlna.playbackState == DLNAPlaybackStateTransitioning);
+        [self.playButton setTitle:(dlna.playbackState == DLNAPlaybackStatePlaying ? @"⏸" : @"▶") forState:UIControlStateNormal];
+    }
     self.playButton.titleLabel.font = [UIFont systemFontOfSize:22.0];
-    [self.playButton setTitle:(dlna.playbackState == DLNAPlaybackStatePlaying ? @"⏸" : @"▶") forState:UIControlStateNormal];
 
     if (self.currentSongId != song.songId) {
         self.currentSongId = song.songId;
