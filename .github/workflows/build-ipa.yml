@@ -45,7 +45,7 @@ jobs:
             ONLY_ACTIVE_ARCH=NO \
             build
 
-      - name: Package IPA (ad-hoc signed)
+      - name: Package IPA (fully unsigned)
         run: |
           APP_PATH="build/Build/Products/Release-iphoneos/KaraokeCast.app"
           ls -la "$APP_PATH"
@@ -54,9 +54,8 @@ jobs:
           otool -l "$APP_PATH/KaraokeCast" | grep -A4 LC_BUILD_VERSION || true
           echo "--- resources ---"
           ls "$APP_PATH" | head -40
-          # ad-hoc 签名（无需证书）：让 ipa 结构完整；Sideloadly / 爱思助手 会用你的 Apple ID 重新签名
-          codesign --force --deep --sign - "$APP_PATH"
-          codesign -dv "$APP_PATH" 2>&1 | head -5 || true
+          # 不做 ad-hoc 签名：保持完全未签名，爱思助手「IPA签名」/ Sideloadly 会用你的 Apple ID 重新签名。
+          # （带 _CodeSignature 的 ad-hoc 包会被爱思助手在导入时判为「安装包验证失败」。）
           rm -rf Payload KaraokeCast-unsigned.ipa
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
