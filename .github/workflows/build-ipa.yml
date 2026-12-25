@@ -10,9 +10,10 @@ on:
 
 jobs:
   build:
-    # macos-26 镜像自带 Xcode 26.x（仍支持 iOS 12 deployment target）；
-    # 不要用 macos-latest / macos-15：当前对应的 Xcode 27 不再支持 iOS 15 以下的部署目标。
-    runs-on: macos-26
+    # macos-26-intel：x64 Intel 镜像，默认自带 Xcode 26.6（仍支持 iOS 12 deployment target），
+    # 交叉编译 arm64 没有问题。不用 macos-26 / macos-latest（那是 ARM64，容量紧张时任务排队
+    # 15 分钟等不到机器会被直接取消）；也不用 macos-15（Xcode 16，不支持 iOS 12 部署目标）。
+    runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
       - name: Checkout
