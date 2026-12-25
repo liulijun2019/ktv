@@ -83,7 +83,6 @@
 
     // 1. 去掉包含伴奏关键词的括号片段：(...) （...） [...] 【...】
     NSString *openChars = @"([【（";
-    NSString *closeChars = @")]】）";
     for (int round = 0; round < 12; round++) {
         BOOL removed = NO;
         NSInteger len = (NSInteger)result.length;
@@ -136,8 +135,8 @@
     switch (open) {
         case '(': return ')';
         case '[': return ']';
-        case '【': return '】';
-        case '（': return '）';
+        case 0x3010: return 0x3011; // 【 】
+        case 0xFF08: return 0xFF09; // （ ）
         default: return ')';
     }
 }
