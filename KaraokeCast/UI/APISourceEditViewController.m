@@ -235,7 +235,7 @@
     if (self.isNew) {
         [manager addSource:self.draft];
     } else {
-        NSMutableArray *list = [[manager sources] mutableCopy];
+        NSMutableArray<APISource *> *list = [[manager sources] mutableCopy];
         BOOL replaced = NO;
         for (NSUInteger i = 0; i < list.count; i++) {
             if ([list[i].sourceId isEqualToString:self.draft.sourceId]) {
