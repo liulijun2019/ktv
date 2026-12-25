@@ -2,11 +2,14 @@
 //  MainTabBarController.h
 //  KaraokeCast
 //
-//  根容器：曲库 / 在线 / 下载 / 设置 四个 Tab + 底部"正在播放"迷你条。
+//  横屏根容器（替代原来的 TabBar）：
+//  - 左侧竖向导航栏：点歌台 / 已点（角标）/ 在线 / 下载 / 设置
+//  - 右侧内容区：各页面的 UINavigationController
+//  - 底部常驻 KTV 播放控制条（已点页与播放页除外）
 //
 
 #import <UIKit/UIKit.h>
 
-@interface MainTabBarController : UITabBarController
+@interface MainTabBarController : UIViewController
 
 @end

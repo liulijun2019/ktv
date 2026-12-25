@@ -9,6 +9,7 @@
 #import "CastDeviceViewController.h"
 #import "DLNAManager.h"
 #import "LocalPlaybackManager.h"
+#import "KTVQueueManager.h"
 #import "NetworkUtils.h"
 #import <AVFoundation/AVFoundation.h>
 #include <math.h>
@@ -35,6 +36,9 @@ static const CGFloat kBottomPanelHeight = 176.0;
 @property (nonatomic, strong) UIButton *playButton;
 @property (nonatomic, strong) UIButton *stopButton;
 @property (nonatomic, strong) UIButton *nextButton;
+@property (nonatomic, strong) UIButton *fsButton;       // ⛶ 全屏视频
+@property (nonatomic, strong) UIButton *fsExitButton;   // ⛶ 退出全屏
+@property (nonatomic, assign) BOOL fullscreen;
 
 @property (nonatomic, assign) NSInteger loadedSongId;   // 已加载歌词的歌曲
 @property (nonatomic, assign) SongFileKind currentKind;
@@ -80,7 +84,57 @@ static const CGFloat kBottomPanelHeight = 176.0;
     [self buildTopBar];
     [self buildLyricsView];
     [self buildBottomPanel];
+    [self buildFullscreenControls];
     [self refreshFromManager];
+}
+
+- (void)buildFullscreenControls {
+    self.fsButton = [UIButton buttonWithType:UIButtonTypeCustom];
+    [self.fsButton setTitle:@"⛶ 全屏视频" forState:UIControlStateNormal];
+    [self.fsButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
+    self.fsButton.titleLabel.font = [UIFont boldSystemFontOfSize:12.5];
+    self.fsButton.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.45];
+    self.fsButton.layer.cornerRadius = 9.0;
+    self.fsButton.layer.borderWidth = 1.0;
+    self.fsButton.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.28].CGColor;
+    [self.fsButton addTarget:self action:@selector(enterFullscreen) forControlEvents:UIControlEventTouchUpInside];
+    [self.view addSubview:self.fsButton];
+
+    self.fsExitButton = [UIButton buttonWithType:UIButtonTypeCustom];
+    [self.fsExitButton setTitle:@"⛶ 退出全屏" forState:UIControlStateNormal];
+    [self.fsExitButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
+    self.fsExitButton.titleLabel.font = [UIFont boldSystemFontOfSize:13.0];
+    self.fsExitButton.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.55];
+    self.fsExitButton.layer.cornerRadius = 10.0;
+    self.fsExitButton.layer.borderWidth = 1.0;
+    self.fsExitButton.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.35].CGColor;
+    self.fsExitButton.hidden = YES;
+    [self.fsExitButton addTarget:self action:@selector(exitFullscreen) forControlEvents:UIControlEventTouchUpInside];
+    [self.view addSubview:self.fsExitButton];
+}
+
+- (void)enterFullscreen {
+    [self setFullscreen:YES];
+}
+
+- (void)exitFullscreen {
+    [self setFullscreen:NO];
+}
+
+- (void)setFullscreen:(BOOL)fullscreen {
+    if (self.fullscreen == fullscreen) {
+        return;
+    }
+    self.fullscreen = fullscreen;
+    self.topBar.hidden = fullscreen;
+    self.lyricsView.hidden = fullscreen;
+    self.bottomPanel.hidden = fullscreen;
+    self.fsButton.hidden = fullscreen;
+    self.fsExitButton.hidden = !fullscreen;
+    [self.view setNeedsLayout];
+    [[NSNotificationCenter defaultCenter] postNotificationName:KTVFullscreenDidChangeNotification
+                                                        object:nil
+                                                      userInfo:@{@"fullscreen": @(fullscreen)}];
 }
 
 - (void)buildTopBar {
@@ -88,7 +142,7 @@ static const CGFloat kBottomPanelHeight = 176.0;
     [self.view addSubview:self.topBar];
 
     self.backButton = [UIButton buttonWithType:UIButtonTypeCustom];
-    [self.backButton setTitle:@"‹ 返回" forState:UIControlStateNormal];
+    [self.backButton setTitle:@"‹ 点歌台" forState:UIControlStateNormal];
     [self.backButton setTitleColor:[UIColor colorWithWhite:1.0 alpha:0.9] forState:UIControlStateNormal];
     self.backButton.titleLabel.font = [UIFont systemFontOfSize:17.0];
     [self.backButton addTarget:self action:@selector(backTapped) forControlEvents:UIControlEventTouchUpInside];
@@ -203,7 +257,13 @@ static const CGFloat kBottomPanelHeight = 176.0;
     CGFloat bottomY = h - kBottomPanelHeight - bottomInset;
     self.bottomPanel.frame = CGRectMake(0, bottomY, w, kBottomPanelHeight + bottomInset);
     self.lyricsView.frame = CGRectMake(0, top + kTopBarHeight, w, MAX(bottomY - top - kTopBarHeight, 0));
-    self.videoLayer.frame = self.lyricsView.frame;
+    if (self.fullscreen) {
+        self.videoLayer.frame = self.view.bounds;
+    } else {
+        self.videoLayer.frame = self.lyricsView.frame;
+    }
+    self.fsButton.frame = CGRectMake(w - 112.0, MAX(bottomY - 42.0, top + kTopBarHeight + 8.0), 96.0, 32.0);
+    self.fsExitButton.frame = CGRectMake(w - 118.0, top + 12.0, 102.0, 36.0);
 
     CGFloat modeWidth = 230.0;
     self.modeControl.frame = CGRectMake((w - modeWidth) / 2.0, 8.0, modeWidth, 30.0);
@@ -237,6 +297,10 @@ static const CGFloat kBottomPanelHeight = 176.0;
                                              selector:@selector(managerStateChanged:)
                                                  name:LocalPlaybackManagerStateDidChangeNotification
                                                object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(managerStateChanged:)
+                                                 name:KTVQueueDidChangeNotification
+                                               object:nil];
     [self refreshFromManager];
 }
 
@@ -244,8 +308,12 @@ static const CGFloat kBottomPanelHeight = 176.0;
     [super viewWillDisappear:animated];
     [self.navigationController setNavigationBarHidden:NO animated:animated];
     [UIApplication sharedApplication].idleTimerDisabled = NO;
+    if (self.fullscreen) {
+        [self setFullscreen:NO];
+    }
     [[NSNotificationCenter defaultCenter] removeObserver:self name:DLNAManagerStateDidChangeNotification object:nil];
     [[NSNotificationCenter defaultCenter] removeObserver:self name:LocalPlaybackManagerStateDidChangeNotification object:nil];
+    [[NSNotificationCenter defaultCenter] removeObserver:self name:KTVQueueDidChangeNotification object:nil];
 }
 
 - (void)managerStateChanged:(NSNotification *)note {
@@ -279,6 +347,10 @@ static const CGFloat kBottomPanelHeight = 176.0;
 - (void)refreshFromManager {
     if (!self.isViewLoaded) {
         return; // 视图尚未加载：viewDidLoad 会再同步一次
+    }
+    KTVQueueManager *queueMgr = [KTVQueueManager sharedManager];
+    if (queueMgr.currentItem != nil) {
+        self.mode = (queueMgr.outputMode == KTVOutputModeCast) ? NowPlayingModeCast : NowPlayingModeLocal;
     }
     Song *song = [self displaySong];
     if (!song) {
@@ -494,6 +566,14 @@ static const CGFloat kBottomPanelHeight = 176.0;
         [self refreshFromManager];
         return;
     }
+    KTVQueueManager *queue = [KTVQueueManager sharedManager];
+    if (queue.currentItem != nil) {
+        KTVOutputMode targetOut = (target == NowPlayingModeLocal) ? KTVOutputModeLocal : KTVOutputModeCast;
+        if (queue.outputMode != targetOut || queue.lastError != nil) {
+            [queue setOutputMode:targetOut completion:nil];
+        }
+        return;
+    }
     SongFileKind kind = self.currentKind;
     if (![song hasFileForKind:kind]) {
         kind = [song defaultKind];
@@ -532,6 +612,13 @@ static const CGFloat kBottomPanelHeight = 176.0;
         [self refreshFromManager];
         return;
     }
+    KTVQueueManager *queue = [KTVQueueManager sharedManager];
+    if (queue.currentItem != nil) {
+        if (queue.currentItem.playingKind != kind) {
+            [queue toggleKindForCurrent];
+        }
+        return;
+    }
     if (self.mode == NowPlayingModeLocal) {
         LocalPlaybackManager *local = [LocalPlaybackManager sharedManager];
         BOOL isCurrentSong = (local.currentSong != nil && local.currentSong.songId == song.songId);
@@ -556,12 +643,17 @@ static const CGFloat kBottomPanelHeight = 176.0;
 #pragma mark - Transport actions
 
 - (void)backTapped {
-    [self.navigationController popViewControllerAnimated:YES];
+    [self.navigationController popToRootViewControllerAnimated:YES];
 }
 
 - (void)playTapped {
     Song *song = [self displaySong];
     if (!song || self.casting) {
+        return;
+    }
+    KTVQueueManager *queue = [KTVQueueManager sharedManager];
+    if (queue.currentItem != nil) {
+        [queue togglePlayPause];
         return;
     }
     __weak typeof(self) weakSelf = self;
@@ -607,6 +699,10 @@ static const CGFloat kBottomPanelHeight = 176.0;
 
 - (void)stopTapped {
     __weak typeof(self) weakSelf = self;
+    if ([KTVQueueManager sharedManager].currentItem != nil) {
+        [[KTVQueueManager sharedManager] stopCurrent];
+        return;
+    }
     if (self.mode == NowPlayingModeLocal) {
         [[LocalPlaybackManager sharedManager] stopWithCompletion:nil];
         return;
@@ -621,6 +717,11 @@ static const CGFloat kBottomPanelHeight = 176.0;
 - (void)replayTapped {
     Song *song = [self displaySong];
     if (!song || self.casting) {
+        return;
+    }
+    KTVQueueManager *queue = [KTVQueueManager sharedManager];
+    if (queue.currentItem != nil) {
+        [queue replayCurrent];
         return;
     }
     __weak typeof(self) weakSelf = self;
@@ -666,6 +767,17 @@ static const CGFloat kBottomPanelHeight = 176.0;
 }
 
 - (void)nextTapped {
+    KTVQueueManager *queue = [KTVQueueManager sharedManager];
+    if (queue.currentItem != nil) {
+        if (queue.waitingItems.count == 0) {
+            [queue nextSong];
+            [self.navigationController popToRootViewControllerAnimated:YES];
+        } else {
+            [queue nextSong];
+            [self refreshFromManager];
+        }
+        return;
+    }
     if (self.mode == NowPlayingModeLocal) {
         LocalPlaybackManager *local = [LocalPlaybackManager sharedManager];
         Song *song = [self displaySong];
@@ -812,7 +924,11 @@ static const CGFloat kBottomPanelHeight = 176.0;
         }
         [[DLNAManager sharedManager] selectDevice:device];
         [strongSelf dismissViewControllerAnimated:YES completion:^{
-            [strongSelf castKind:strongSelf.currentKind];
+            if ([KTVQueueManager sharedManager].currentItem != nil) {
+                [[KTVQueueManager sharedManager] setOutputMode:KTVOutputModeCast completion:nil];
+            } else {
+                [strongSelf castKind:strongSelf.currentKind];
+            }
         }];
     };
     picker.onCancel = ^{

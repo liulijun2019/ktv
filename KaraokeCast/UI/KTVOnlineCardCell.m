@@ -134,9 +134,9 @@ static const CGFloat kOnlineCardHeight = 236.0;
     if (state == KTVOnlineCardStateInLibrary) {
         [self setButtonTitle:@"✓ 已在曲库" enabled:NO color:green solid:NO];
     } else if (state == KTVOnlineCardStateDownloading) {
-        [self setButtonTitle:@"正在下载 原唱+伴唱…" enabled:NO color:orange solid:YES];
+        [self setButtonTitle:@"正在下载并点歌…" enabled:NO color:orange solid:YES];
     } else {
-        [self setButtonTitle:@"下载 原唱+伴唱" enabled:YES color:orange solid:YES];
+        [self setButtonTitle:@"下载并点歌" enabled:YES color:orange solid:YES];
     }
 
     self.coverView.image = nil;

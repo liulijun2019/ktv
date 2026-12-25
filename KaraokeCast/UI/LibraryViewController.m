@@ -18,6 +18,8 @@
 #import "DLNAManager.h"
 #import "OnlineSearchService.h"
 #import "SongPairDownloader.h"
+#import "KTVQueueManager.h"
+#import "KTVControlBar.h"
 #import "DownloadManager.h"
 #import "NetworkUtils.h"
 #import "SongNameUtil.h"
@@ -123,16 +125,16 @@ static NSString * const kHeaderId = @"KTVSectionHeaderView";
 
     // ---------- 卡片网格 ----------
     UICollectionViewFlowLayout *layout = [[UICollectionViewFlowLayout alloc] init];
-    layout.minimumInteritemSpacing = 10.0;
-    layout.minimumLineSpacing = 10.0;
-    layout.sectionInset = UIEdgeInsetsMake(10.0, 12.0, 10.0, 12.0);
+    layout.minimumInteritemSpacing = 12.0;
+    layout.minimumLineSpacing = 11.0;
+    layout.sectionInset = UIEdgeInsetsMake(10.0, 18.0, 10.0, 18.0);
     self.collectionView = [[UICollectionView alloc] initWithFrame:CGRectZero collectionViewLayout:layout];
     self.collectionView.backgroundColor = [UIColor clearColor];
     self.collectionView.dataSource = self;
     self.collectionView.delegate = self;
     self.collectionView.alwaysBounceVertical = YES;
-    self.collectionView.contentInset = UIEdgeInsetsMake(0, 0, kMiniPlayerHeight, 0);
-    self.collectionView.scrollIndicatorInsets = UIEdgeInsetsMake(0, 0, kMiniPlayerHeight, 0);
+    self.collectionView.contentInset = UIEdgeInsetsMake(0, 0, kKTVControlBarHeight, 0);
+    self.collectionView.scrollIndicatorInsets = UIEdgeInsetsMake(0, 0, kKTVControlBarHeight, 0);
     [self.collectionView registerClass:[KTVSongCardCell class] forCellWithReuseIdentifier:kLocalCellId];
     [self.collectionView registerClass:[KTVOnlineCardCell class] forCellWithReuseIdentifier:kOnlineCellId];
     [self.collectionView registerClass:[KTVSectionHeaderView class]
@@ -819,8 +821,8 @@ static NSString * const kHeaderId = @"KTVSectionHeaderView";
 #pragma mark - UICollectionViewDelegateFlowLayout
 
 - (CGSize)collectionView:(UICollectionView *)collectionView layout:(UICollectionViewLayout *)collectionViewLayout sizeForItemAtIndexPath:(NSIndexPath *)indexPath {
-    CGFloat available = collectionView.bounds.size.width - 12.0 * 2.0 - 10.0;
-    CGFloat itemWidth = floor(available / 2.0);
+    CGFloat available = collectionView.bounds.size.width - 18.0 * 2.0 - 12.0 * 2.0;
+    CGFloat itemWidth = floor(available / 3.0);
     CGFloat itemHeight = [self isOnlineSection:indexPath.section] ? [KTVOnlineCardCell cardHeight] : [KTVSongCardCell cardHeight];
     return CGSizeMake(itemWidth, itemHeight);
 }
@@ -844,7 +846,7 @@ static NSString * const kHeaderId = @"KTVSectionHeaderView";
         [self showCorruptedAlertForSong:song];
         return;
     }
-    [self requestPlayForSong:song];
+    [self addSongToQueue:song];
 }
 
 - (void)refreshVisibleCells {
@@ -873,7 +875,7 @@ static NSString * const kHeaderId = @"KTVSectionHeaderView";
         return;
     }
     if (song.hasVocal && song.hasInst) {
-        [self requestPlayForSong:song];
+        [self addSongToQueue:song];
         return;
     }
     [self showToast:[NSString stringWithFormat:@"正在搜索「%@」%@…", song.displayTitle, song.hasVocal ? @"伴唱视频" : @"原唱视频"]];
@@ -905,14 +907,16 @@ static NSString * const kHeaderId = @"KTVSectionHeaderView";
 
 - (void)startPairDownloadForOnlineSong:(OnlineSong *)song {
     NSString *title = [song cleanTitle];
-    [self showToast:[NSString stringWithFormat:@"正在搜索「%@」的原唱与伴唱视频…", title]];
+    [self showToast:[NSString stringWithFormat:@"正在下载并点歌：%@", title]];
     __weak typeof(self) weakSelf = self;
-    [[SongPairDownloader sharedDownloader] downloadTitle:title artist:song.artist parts:SongPairPartAll completion:^(NSUInteger queuedCount, NSString *message) {
+    [[KTVQueueManager sharedManager] orderOnlineSong:song completion:^(NSUInteger queuedCount, NSString *message) {
         typeof(self) strongSelf = weakSelf;
         if (!strongSelf) {
             return;
         }
-        [strongSelf showToast:message];
+        if (message.length > 0) {
+            [strongSelf showToast:message];
+        }
         [strongSelf refreshVisibleCells];
     }];
 }
@@ -990,75 +994,20 @@ static NSString * const kHeaderId = @"KTVSectionHeaderView";
     [self presentViewController:alert animated:YES completion:nil];
 }
 
-#pragma mark - Casting / local playback
+#pragma mark - 点歌（加入已点队列）
 
-/// 点歌：让用户选择「本机播放」或「投屏到电视」
-- (void)requestPlayForSong:(Song *)song {
-    SongFileKind kind = [song defaultKind];
-    NSString *defaultKindText = (kind == SongFileKindInst) ? @"伴奏/伴唱" : @"原唱";
-    NSString *message = [NSString stringWithFormat:@"%@ - %@\n默认音轨：%@，进入后可切换原唱/伴奏", song.displayTitle, song.displayArtist, defaultKindText];
-    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:song.displayTitle
-                                                                   message:message
-                                                            preferredStyle:UIAlertControllerStyleActionSheet];
-    __weak typeof(self) weakSelf = self;
-    [sheet addAction:[UIAlertAction actionWithTitle:@"🎤 本机播放（iPad 播放）" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
-        [weakSelf playLocallySong:song];
-    }]];
-    [sheet addAction:[UIAlertAction actionWithTitle:@"📺 投屏到电视（DLNA）" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
-        [weakSelf castSong:song];
-    }]];
-    [sheet addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
-    UIPopoverPresentationController *popover = sheet.popoverPresentationController;
-    if (popover) {
-        popover.sourceView = self.view;
-        popover.sourceRect = CGRectMake(self.view.bounds.size.width / 2.0, self.view.bounds.size.height / 2.0, 1.0, 1.0);
-        popover.permittedArrowDirections = 0;
-    }
-    [self presentViewController:sheet animated:YES completion:nil];
-}
-
-- (void)playLocallySong:(Song *)song {
-    NowPlayingViewController *nowPlaying = [[NowPlayingViewController alloc] init];
-    nowPlaying.initialSong = song;
-    nowPlaying.initialMode = NowPlayingModeLocal;
-    [self.navigationController pushViewController:nowPlaying animated:YES];
-    [nowPlaying playLocallyKind:[song defaultKind]];
-}
-
-- (void)castSong:(Song *)song {
-    DLNAManager *dlna = [DLNAManager sharedManager];
-    if (!dlna.currentDevice) {
-        [self presentDevicePickerForSong:song];
+/// 点歌：加入「已点」列表（不是直接播放）；队列为空时自动开始播放第一首
+- (void)addSongToQueue:(Song *)song {
+    KTVQueueManager *queue = [KTVQueueManager sharedManager];
+    if (queue.queuedCount >= 50) {
+        [self showToast:@"已点列表最多 50 首，请先切歌或删除"];
         return;
     }
-    NowPlayingViewController *nowPlaying = [[NowPlayingViewController alloc] init];
-    nowPlaying.initialSong = song;
-    nowPlaying.initialMode = NowPlayingModeCast;
-    [self.navigationController pushViewController:nowPlaying animated:YES];
-    // 默认音轨：有伴奏用伴奏，否则原唱
-    [nowPlaying castKind:[song defaultKind]];
-}
-
-- (void)presentDevicePickerForSong:(Song *)song {
-    CastDeviceViewController *picker = [[CastDeviceViewController alloc] init];
-    picker.showsCancelButton = YES;
-    __weak typeof(self) weakSelf = self;
-    picker.onSelect = ^(DLNADevice *device) {
-        typeof(self) strongSelf = weakSelf;
-        if (!strongSelf) {
-            return;
-        }
-        [[DLNAManager sharedManager] selectDevice:device];
-        [strongSelf dismissViewControllerAnimated:YES completion:^{
-            [strongSelf castSong:song];
-        }];
-    };
-    picker.onCancel = ^{
-        [weakSelf dismissViewControllerAnimated:YES completion:nil];
-    };
-    UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:picker];
-    nav.modalPresentationStyle = UIModalPresentationFormSheet;
-    [self presentViewController:nav animated:YES completion:nil];
+    [queue addLocalSong:song];
+    NSString *suffix = (queue.currentItem != nil) ? @"" : @" · 即将开始播放";
+    [self showToast:[NSString stringWithFormat:@"已加入已点：%@ - %@\n当前已点 %lu 首%@",
+                     song.displayTitle, song.displayArtist, (unsigned long)queue.queuedCount, suffix]];
+    [self refreshVisibleCells];
 }
 
 @end

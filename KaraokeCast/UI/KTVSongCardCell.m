@@ -162,7 +162,7 @@ static const CGFloat kCardHeight = 256.0;
     } else if (!song.hasInst) {
         [self setButtonTitle:@"下载伴唱视频" enabled:YES color:orange];
     } else {
-        [self setButtonTitle:@"点歌播放" enabled:YES color:purple];
+        [self setButtonTitle:@"＋ 点歌" enabled:YES color:purple];
     }
     [self setNeedsLayout];
 

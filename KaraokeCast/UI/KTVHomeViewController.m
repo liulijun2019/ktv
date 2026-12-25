@@ -9,7 +9,8 @@
 #import "LibraryScanner.h"
 #import "DatabaseManager.h"
 #import "CacheManager.h"
-#import "MiniPlayerView.h"
+#import "KTVQueueManager.h"
+#import "KTVControlBar.h"
 
 #pragma mark - Tile view
 
@@ -29,7 +30,9 @@
                        colors:(NSArray<UIColor *> *)colors {
     self = [super initWithFrame:CGRectZero];
     if (self) {
-        self.layer.cornerRadius = 14.0;
+        self.layer.cornerRadius = 18.0;
+        self.layer.borderWidth = 1.0;
+        self.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.18].CGColor;
         self.clipsToBounds = YES;
         self.backgroundColor = [UIColor colorWithWhite:0.15 alpha:1.0];
 
@@ -46,7 +49,7 @@
         _glyphLabel = [[UILabel alloc] initWithFrame:CGRectZero];
         _glyphLabel.text = glyph;
         _glyphLabel.textColor = [UIColor colorWithWhite:1.0 alpha:0.95];
-        _glyphLabel.font = [UIFont systemFontOfSize:38.0];
+        _glyphLabel.font = [UIFont systemFontOfSize:36.0];
         _glyphLabel.textAlignment = NSTextAlignmentLeft;
         _glyphLabel.adjustsFontSizeToFitWidth = YES;
         _glyphLabel.minimumScaleFactor = 0.5;
@@ -54,14 +57,14 @@
 
         _titleLabel = [[UILabel alloc] initWithFrame:CGRectZero];
         _titleLabel.text = title;
-        _titleLabel.font = [UIFont boldSystemFontOfSize:24.0];
+        _titleLabel.font = [UIFont boldSystemFontOfSize:23.0];
         _titleLabel.textColor = [UIColor whiteColor];
         _titleLabel.lineBreakMode = NSLineBreakByTruncatingTail;
         [self addSubview:_titleLabel];
 
         _subtitleLabel = [[UILabel alloc] initWithFrame:CGRectZero];
         _subtitleLabel.text = subtitle;
-        _subtitleLabel.font = [UIFont systemFontOfSize:12.5];
+        _subtitleLabel.font = [UIFont systemFontOfSize:12.0];
         _subtitleLabel.textColor = [UIColor colorWithWhite:1.0 alpha:0.82];
         _subtitleLabel.lineBreakMode = NSLineBreakByTruncatingTail;
         [self addSubview:_subtitleLabel];
@@ -73,7 +76,7 @@
 }
 
 - (void)tapped {
-    self.alpha = 0.7;
+    self.alpha = 0.72;
     [UIView animateWithDuration:0.18 animations:^{
         self.alpha = 1.0;
     }];
@@ -87,12 +90,12 @@
     self.gradientLayer.frame = self.bounds;
     CGFloat w = self.bounds.size.width;
     CGFloat h = self.bounds.size.height;
-    BOOL tall = (h > 250.0);
-    self.glyphLabel.font = [UIFont systemFontOfSize:(tall ? 76.0 : 38.0)];
-    self.glyphLabel.frame = CGRectMake(20.0, tall ? 24.0 : 14.0, w - 40.0, tall ? 100.0 : 50.0);
-    self.titleLabel.font = [UIFont boldSystemFontOfSize:(tall ? 32.0 : 24.0)];
-    self.titleLabel.frame = CGRectMake(20.0, h - (tall ? 80.0 : 60.0), w - 40.0, tall ? 40.0 : 32.0);
-    self.subtitleLabel.frame = CGRectMake(20.0, h - (tall ? 40.0 : 27.0), w - 40.0, 18.0);
+    BOOL tallCard = (h > 250.0 && h > w * 1.25);
+    self.glyphLabel.font = [UIFont systemFontOfSize:(tallCard ? 66.0 : 34.0)];
+    self.glyphLabel.frame = CGRectMake(16.0, tallCard ? 20.0 : 12.0, w - 32.0, tallCard ? 88.0 : 44.0);
+    self.titleLabel.font = [UIFont boldSystemFontOfSize:(tallCard ? 30.0 : 22.0)];
+    self.titleLabel.frame = CGRectMake(16.0, h - (tallCard ? 76.0 : 56.0), w - 32.0, tallCard ? 38.0 : 30.0);
+    self.subtitleLabel.frame = CGRectMake(16.0, h - (tallCard ? 38.0 : 25.0), w - 32.0, 17.0);
 }
 
 @end
@@ -105,6 +108,7 @@
 @property (nonatomic, strong) UILabel *subtitleLabel;
 @property (nonatomic, strong) NSArray<UIButton *> *topButtons;
 @property (nonatomic, strong) NSArray<KTVTileView *> *tiles;
+@property (nonatomic, strong) UILabel *queueBadge;
 @property (nonatomic, copy) NSString *pendingArtist;
 @property (nonatomic, assign) BOOL pendingPushLibrary;
 @property (nonatomic, assign) BOOL scanning;
@@ -130,10 +134,9 @@
     self.bgLayer.endPoint = CGPointMake(0.0, 1.0);
     [self.view.layer insertSublayer:self.bgLayer atIndex:0];
 
-    // 标题
     self.titleLabel = [[UILabel alloc] initWithFrame:CGRectZero];
     self.titleLabel.text = @"KTV 点歌台";
-    self.titleLabel.font = [UIFont boldSystemFontOfSize:26.0];
+    self.titleLabel.font = [UIFont boldSystemFontOfSize:25.0];
     self.titleLabel.textColor = [UIColor whiteColor];
     [self.view addSubview:self.titleLabel];
 
@@ -143,7 +146,6 @@
     self.subtitleLabel.lineBreakMode = NSLineBreakByTruncatingTail;
     [self.view addSubview:self.subtitleLabel];
 
-    // 右上角图标：搜歌 / 收藏 / 扫描 / 下载
     NSArray<NSArray<NSString *> *> *topSpecs = @[
         @[@"🔍", @"搜歌"],
         @[@"★", @"收藏"],
@@ -156,10 +158,14 @@
         NSString *title = [NSString stringWithFormat:@"%@\n%@", topSpecs[i][0], topSpecs[i][1]];
         [button setTitle:title forState:UIControlStateNormal];
         [button setTitleColor:[UIColor colorWithWhite:1.0 alpha:0.94] forState:UIControlStateNormal];
-        button.titleLabel.font = [UIFont systemFontOfSize:11.5];
+        button.titleLabel.font = [UIFont systemFontOfSize:11.0];
         button.titleLabel.numberOfLines = 2;
         button.titleLabel.textAlignment = NSTextAlignmentCenter;
         button.titleLabel.lineBreakMode = NSLineBreakByWordWrapping;
+        button.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.09];
+        button.layer.cornerRadius = 13.0;
+        button.layer.borderWidth = 1.0;
+        button.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.14].CGColor;
         button.tag = (NSInteger)i;
         [button addTarget:self action:@selector(topButtonTapped:) forControlEvents:UIControlEventTouchUpInside];
         [self.view addSubview:button];
@@ -167,14 +173,18 @@
     }
     self.topButtons = buttons;
 
-    // 彩色磁贴
     [self buildTiles];
 
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(libraryDidChange:)
                                                  name:LibraryDidChangeNotification
                                                object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(queueDidChange:)
+                                                 name:KTVQueueDidChangeNotification
+                                               object:nil];
     [self updateSubtitle];
+    [self updateQueueBadge];
 }
 
 - (void)dealloc {
@@ -209,36 +219,44 @@
 
 - (void)buildTiles {
     self.tiles = @[];
-    // 第一行：歌名 (1x2 蓝) | 歌星 (1x2 粉) | 排行 (1x1 橙) / 分类 (1x1 绿)
-    [self addTileTitle:@"歌名" subtitle:@"按歌名搜歌" glyph:@"🎵"
-                colors:@[[self colorR:0.10 g:0.52 b:0.96], [self colorR:0.04 g:0.30 b:0.72]]
-                   col:0 row:0 colSpan:1 rowSpan:2 action:@"song"];
-    [self addTileTitle:@"歌星" subtitle:@"按歌手点歌" glyph:@"🎤"
-                colors:@[[self colorR:0.93 g:0.42 b:0.55], [self colorR:0.62 g:0.22 b:0.52]]
-                   col:1 row:0 colSpan:1 rowSpan:2 action:@"artist"];
+    // 横屏 5 列 × 2 行（参考商用点歌台 / 2.png：中间「歌星」竖跨两行）
+    [self addTileTitle:@"歌名" subtitle:@"按歌名搜歌 · 点歌" glyph:@"♫"
+                colors:@[[self colorR:0.23 g:0.55 b:1.0], [self colorR:0.06 g:0.22 b:0.65]]
+                   col:0 row:0 colSpan:1 rowSpan:1 action:@"song"];
+    [self addTileTitle:@"拼音" subtitle:@"首字母点歌" glyph:@"A"
+                colors:@[[self colorR:0.71 g:0.48 b:1.0], [self colorR:0.29 g:0.17 b:0.71]]
+                   col:0 row:1 colSpan:1 rowSpan:1 action:@"pinyin"];
     [self addTileTitle:@"排行" subtitle:@"常唱排行" glyph:@"🏆"
-                colors:@[[self colorR:0.98 g:0.65 b:0.16], [self colorR:0.86 g:0.34 b:0.08]]
-                   col:2 row:0 colSpan:1 rowSpan:1 action:@"frequent"];
-    [self addTileTitle:@"分类" subtitle:@"全部曲库" glyph:@"🗂"
-                colors:@[[self colorR:0.56 g:0.76 b:0.12], [self colorR:0.30 g:0.55 b:0.08]]
-                   col:2 row:1 colSpan:1 rowSpan:1 action:@"category"];
-    // 第三行：拼音 (紫) | 云端 (青) | 新歌 (蓝紫)
-    [self addTileTitle:@"拼音" subtitle:@"首字母点歌" glyph:@"🔤"
-                colors:@[[self colorR:0.66 g:0.32 b:0.86], [self colorR:0.44 g:0.18 b:0.66]]
-                   col:0 row:2 colSpan:1 rowSpan:1 action:@"pinyin"];
-    [self addTileTitle:@"云端" subtitle:@"在线云曲库" glyph:@"☁️"
-                colors:@[[self colorR:0.14 g:0.70 b:0.80], [self colorR:0.06 g:0.42 b:0.62]]
-                   col:1 row:2 colSpan:1 rowSpan:1 action:@"cloud"];
-    [self addTileTitle:@"新歌" subtitle:@"最新 MV" glyph:@"🆕"
-                colors:@[[self colorR:0.50 g:0.36 b:0.92], [self colorR:0.30 g:0.18 b:0.72]]
-                   col:2 row:2 colSpan:1 rowSpan:1 action:@"new"];
-    // 第四行：高清MV (2x1 金橙) | 已点 (1x1 红)
-    [self addTileTitle:@"高清MV" subtitle:@"在线 KTV 视频 · 下载原唱+伴唱" glyph:@"🎬"
-                colors:@[[self colorR:0.96 g:0.70 b:0.24], [self colorR:0.82 g:0.36 b:0.10]]
-                   col:0 row:3 colSpan:2 rowSpan:1 action:@"hd"];
-    [self addTileTitle:@"已点" subtitle:@"最近播放" glyph:@"📝"
-                colors:@[[self colorR:0.92 g:0.36 b:0.36], [self colorR:0.66 g:0.16 b:0.32]]
-                   col:2 row:3 colSpan:1 rowSpan:1 action:@"recent"];
+                colors:@[[self colorR:1.0 g:0.70 b:0.28], [self colorR:0.85 g:0.31 b:0.08]]
+                   col:1 row:0 colSpan:1 rowSpan:1 action:@"frequent"];
+    [self addTileTitle:@"分类" subtitle:@"全部曲库" glyph:@"☰"
+                colors:@[[self colorR:0.61 g:0.88 b:0.36], [self colorR:0.12 g:0.54 b:0.30]]
+                   col:1 row:1 colSpan:1 rowSpan:1 action:@"category"];
+    [self addTileTitle:@"歌星" subtitle:@"按歌手点歌" glyph:@"🎤"
+                colors:@[[self colorR:1.0 g:0.49 b:0.70], [self colorR:0.49 g:0.18 b:0.56]]
+                   col:2 row:0 colSpan:1 rowSpan:2 action:@"artist"];
+    [self addTileTitle:@"云端" subtitle:@"在线云曲库" glyph:@"☁"
+                colors:@[[self colorR:0.31 g:0.88 b:0.91], [self colorR:0.06 g:0.42 b:0.62]]
+                   col:3 row:0 colSpan:1 rowSpan:1 action:@"cloud"];
+    [self addTileTitle:@"新歌" subtitle:@"最新 MV" glyph:@"✦"
+                colors:@[[self colorR:0.56 g:0.48 b:1.0], [self colorR:0.23 g:0.16 b:0.65]]
+                   col:3 row:1 colSpan:1 rowSpan:1 action:@"new"];
+    [self addTileTitle:@"高清MV" subtitle:@"在线 KTV 视频 · 优先超高清" glyph:@"▶"
+                colors:@[[self colorR:1.0 g:0.84 b:0.42], [self colorR:0.85 g:0.40 b:0.11]]
+                   col:4 row:0 colSpan:1 rowSpan:1 action:@"hd"];
+    [self addTileTitle:@"已点" subtitle:@"已点列表" glyph:@"≡"
+                colors:@[[self colorR:1.0 g:0.48 b:0.52], [self colorR:0.64 g:0.14 b:0.31]]
+                   col:4 row:1 colSpan:1 rowSpan:1 action:@"recent"];
+    // 已点角标
+    self.queueBadge = [[UILabel alloc] initWithFrame:CGRectZero];
+    self.queueBadge.font = [UIFont boldSystemFontOfSize:12.0];
+    self.queueBadge.textColor = [UIColor whiteColor];
+    self.queueBadge.backgroundColor = [UIColor colorWithWhite:0 alpha:0.35];
+    self.queueBadge.textAlignment = NSTextAlignmentCenter;
+    self.queueBadge.layer.cornerRadius = 12.0;
+    self.queueBadge.clipsToBounds = YES;
+    self.queueBadge.hidden = YES;
+    [self.view addSubview:self.queueBadge];
 }
 
 #pragma mark - Lifecycle
@@ -247,6 +265,7 @@
     [super viewWillAppear:animated];
     [self.navigationController setNavigationBarHidden:YES animated:animated];
     [self updateSubtitle];
+    [self updateQueueBadge];
     if (self.pendingPushLibrary && self.pendingArtist.length > 0) {
         NSString *artist = self.pendingArtist;
         self.pendingArtist = nil;
@@ -269,42 +288,68 @@
     CGFloat h = self.view.bounds.size.height;
     CGFloat top = self.view.safeAreaInsets.top;
 
-    self.titleLabel.frame = CGRectMake(18.0, top + 6.0, w - 260.0, 34.0);
-    self.subtitleLabel.frame = CGRectMake(18.0, top + 40.0, w - 260.0, 20.0);
+    self.titleLabel.frame = CGRectMake(20.0, top + 4.0, w - 300.0, 32.0);
+    self.subtitleLabel.frame = CGRectMake(20.0, top + 38.0, w - 300.0, 20.0);
 
-    CGFloat buttonW = 54.0;
-    CGFloat gap = 2.0;
+    CGFloat buttonW = 56.0;
+    CGFloat gap = 8.0;
     CGFloat totalW = buttonW * (CGFloat)self.topButtons.count + gap * (CGFloat)(self.topButtons.count - 1);
-    CGFloat startX = w - 12.0 - totalW;
+    CGFloat startX = w - 18.0 - totalW;
     for (NSUInteger i = 0; i < self.topButtons.count; i++) {
-        self.topButtons[i].frame = CGRectMake(startX + (buttonW + gap) * (CGFloat)i, top + 4.0, buttonW, 52.0);
+        self.topButtons[i].frame = CGRectMake(startX + (buttonW + gap) * (CGFloat)i, top + 4.0, buttonW, 50.0);
     }
 
-    CGFloat mosaicTop = top + 74.0;
-    CGFloat bottomLimit = h - kMiniPlayerHeight - 12.0;
-    CGFloat cellW = floor((w - 28.0 - 20.0) / 3.0);
-    CGFloat cellH = floor((bottomLimit - mosaicTop - 30.0) / 4.0);
+    CGFloat mosaicTop = top + 68.0;
+    CGFloat bottomLimit = h - kKTVControlBarHeight - 12.0;
+    CGFloat cols = 5.0;
+    CGFloat rows = 2.0;
+    CGFloat gapXY = 12.0;
+    CGFloat cellW = floor((w - 36.0 - gapXY * (cols - 1.0)) / cols);
+    CGFloat cellH = floor((bottomLimit - mosaicTop - gapXY * (rows - 1.0)) / rows);
+    if (cellH < 90.0) {
+        cellH = 90.0;
+    }
     for (KTVTileView *tile in self.tiles) {
         NSInteger tag = tile.tag;
         NSInteger col = tag & 0xF;
         NSInteger row = (tag >> 4) & 0xF;
         NSInteger colSpan = (tag >> 8) & 0xF;
         NSInteger rowSpan = (tag >> 12) & 0xF;
-        CGFloat x = 14.0 + (CGFloat)col * (cellW + 10.0);
-        CGFloat y = mosaicTop + (CGFloat)row * (cellH + 10.0);
-        CGFloat tw = (CGFloat)colSpan * cellW + (CGFloat)(colSpan - 1) * 10.0;
-        CGFloat th = (CGFloat)rowSpan * cellH + (CGFloat)(rowSpan - 1) * 10.0;
+        CGFloat x = 18.0 + (CGFloat)col * (cellW + gapXY);
+        CGFloat y = mosaicTop + (CGFloat)row * (cellH + gapXY);
+        CGFloat tw = (CGFloat)colSpan * cellW + (CGFloat)(colSpan - 1) * gapXY;
+        CGFloat th = (CGFloat)rowSpan * cellH + (CGFloat)(rowSpan - 1) * gapXY;
         tile.frame = CGRectMake(x, y, tw, th);
+        if (col == 4 && row == 1) {
+            // 已点角标
+            if (!self.queueBadge.hidden) {
+                self.queueBadge.frame = CGRectMake(x + tw - 56.0, y + 12.0, 44.0, 24.0);
+            }
+        }
     }
+    [self.view bringSubviewToFront:self.queueBadge];
 }
 
 - (void)libraryDidChange:(NSNotification *)note {
     [self updateSubtitle];
 }
 
+- (void)queueDidChange:(NSNotification *)note {
+    [self updateSubtitle];
+    [self updateQueueBadge];
+    [self.view setNeedsLayout];
+}
+
 - (void)updateSubtitle {
+    KTVQueueManager *queue = [KTVQueueManager sharedManager];
     NSUInteger count = (NSUInteger)[[DatabaseManager sharedManager] allSongs].count;
-    self.subtitleLabel.text = [NSString stringWithFormat:@"本地曲库 %lu 首 · 在线云曲库 酷狗MV · 点歌可选本机播放或投屏", (unsigned long)count];
+    self.subtitleLabel.text = [NSString stringWithFormat:@"本地曲库 %lu 首 · 在线云曲库 酷狗MV · 已点 %lu 首", (unsigned long)count, (unsigned long)queue.queuedCount];
+}
+
+- (void)updateQueueBadge {
+    NSUInteger n = [KTVQueueManager sharedManager].queuedCount;
+    self.queueBadge.hidden = (n == 0);
+    self.queueBadge.text = (n > 99) ? @"99+" : [NSString stringWithFormat:@"%lu", (unsigned long)n];
 }
 
 #pragma mark - Actions
@@ -321,7 +366,7 @@
             [self scanLocalFiles];
             break;
         case 3: // 下载
-            self.tabBarController.selectedIndex = 2;
+            [[NSNotificationCenter defaultCenter] postNotificationName:KTVSwitchTabNotification object:nil userInfo:@{@"index": @(3)}];
             break;
         default:
             break;
@@ -386,7 +431,7 @@
     } else if ([action isEqualToString:@"hd"]) {
         [self openLibrary:^(LibraryViewController *vc) { vc.initialKeyword = @"KTV"; }];
     } else if ([action isEqualToString:@"recent"]) {
-        [self openLibrary:^(LibraryViewController *vc) { vc.initialPreset = 1; }];
+        [[NSNotificationCenter defaultCenter] postNotificationName:KTVSwitchTabNotification object:nil userInfo:@{@"index": @(1)}];
     }
 }
 
