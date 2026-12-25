@@ -8,6 +8,7 @@
 #import "DownloadManager.h"
 #import "LocalPlaybackManager.h"
 #import "DLNAManager.h"
+#import "CrashLogger.h"
 
 const CGFloat kKTVControlBarHeight = 74.0;
 
@@ -306,6 +307,7 @@ const CGFloat kKTVControlBarHeight = 74.0;
 }
 
 - (void)videoTapped {
+    [CrashLogger logStep:@"controlBar 显示视频 tapped"];
     [[NSNotificationCenter defaultCenter] postNotificationName:KTVShowPlayerNotification object:nil];
 }
 

@@ -11,6 +11,7 @@
 #import "LocalPlaybackManager.h"
 #import "KTVQueueManager.h"
 #import "NetworkUtils.h"
+#import "CrashLogger.h"
 #import <AVFoundation/AVFoundation.h>
 #include <math.h>
 
@@ -41,6 +42,7 @@ static const CGFloat kBottomPanelHeight = 176.0;
 @property (nonatomic, assign) BOOL fullscreen;
 
 @property (nonatomic, assign) NSInteger loadedSongId;   // 已加载歌词的歌曲
+@property (nonatomic, assign) BOOL loggedFirstLayout;
 @property (nonatomic, assign) SongFileKind currentKind;
 @property (nonatomic, assign) NowPlayingMode mode;      // 本机播放 / 投屏
 @property (nonatomic, assign) BOOL casting;             // 播放/投屏请求进行中
@@ -62,6 +64,7 @@ static const CGFloat kBottomPanelHeight = 176.0;
 
 - (void)viewDidLoad {
     [super viewDidLoad];
+    [CrashLogger logStep:@"NowPlaying viewDidLoad begin"];
     self.mode = self.initialMode;
     self.view.backgroundColor = [UIColor colorWithRed:0.06 green:0.07 blue:0.13 alpha:1.0];
 
@@ -80,12 +83,17 @@ static const CGFloat kBottomPanelHeight = 176.0;
     self.videoLayer.backgroundColor = [UIColor blackColor].CGColor;
     self.videoLayer.hidden = YES;
     [self.view.layer insertSublayer:self.videoLayer above:self.gradientLayer];
+    [CrashLogger logStep:@"NowPlaying viewDidLoad after videoLayer"];
 
     [self buildTopBar];
+    [CrashLogger logStep:@"NowPlaying viewDidLoad after buildTopBar"];
     [self buildLyricsView];
     [self buildBottomPanel];
+    [CrashLogger logStep:@"NowPlaying viewDidLoad after buildBottomPanel"];
     [self buildFullscreenControls];
+    [CrashLogger logStep:@"NowPlaying viewDidLoad before refresh"];
     [self refreshFromManager];
+    [CrashLogger logStep:@"NowPlaying viewDidLoad done"];
 }
 
 - (void)buildFullscreenControls {
@@ -239,6 +247,10 @@ static const CGFloat kBottomPanelHeight = 176.0;
 
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
+    if (!self.loggedFirstLayout) {
+        self.loggedFirstLayout = YES;
+        [CrashLogger logStep:@"NowPlaying viewDidLayoutSubviews first"];
+    }
     self.gradientLayer.frame = self.view.bounds;
     CGFloat w = self.view.bounds.size.width;
     CGFloat h = self.view.bounds.size.height;
@@ -287,7 +299,10 @@ static const CGFloat kBottomPanelHeight = 176.0;
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
-    [self.navigationController setNavigationBarHidden:YES animated:animated];
+    [CrashLogger logStep:@"NowPlaying viewWillAppear begin"];
+    if (!self.navigationController.isNavigationBarHidden) {
+        [self.navigationController setNavigationBarHidden:YES animated:animated];
+    }
     [UIApplication sharedApplication].idleTimerDisabled = YES; // 歌词屏常亮
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(managerStateChanged:)
@@ -302,11 +317,11 @@ static const CGFloat kBottomPanelHeight = 176.0;
                                                  name:KTVQueueDidChangeNotification
                                                object:nil];
     [self refreshFromManager];
+    [CrashLogger logStep:@"NowPlaying viewWillAppear done"];
 }
 
 - (void)viewWillDisappear:(BOOL)animated {
     [super viewWillDisappear:animated];
-    [self.navigationController setNavigationBarHidden:NO animated:animated];
     [UIApplication sharedApplication].idleTimerDisabled = NO;
     if (self.fullscreen) {
         [self setFullscreen:NO];
@@ -318,6 +333,11 @@ static const CGFloat kBottomPanelHeight = 176.0;
 
 - (void)managerStateChanged:(NSNotification *)note {
     [self refreshFromManager];
+}
+
+- (void)viewDidAppear:(BOOL)animated {
+    [super viewDidAppear:animated];
+    [CrashLogger logStep:@"NowPlaying viewDidAppear"];
 }
 
 #pragma mark - Data sync

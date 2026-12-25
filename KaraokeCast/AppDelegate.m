@@ -10,10 +10,13 @@
 #import "DownloadManager.h"
 #import "LibraryScanner.h"
 #import "MainTabBarController.h"
+#import "CrashLogger.h"
 
 @implementation AppDelegate
 
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
+    [CrashLogger install];
+    [CrashLogger logStep:@"didFinishLaunching begin"];
     // 1. 沙盒目录（Documents/vocal、inst、lrc、covers、karaoke.db）
     [AppPaths prepareDirectories];
 

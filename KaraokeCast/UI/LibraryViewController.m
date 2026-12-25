@@ -227,6 +227,9 @@ static NSString * const kHeaderId = @"KTVSectionHeaderView";
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
+    if (self.navigationController.isNavigationBarHidden) {
+        [self.navigationController setNavigationBarHidden:NO animated:animated];
+    }
     [self reloadFromDB];
 }
 

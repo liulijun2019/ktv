@@ -12,6 +12,13 @@
 
 @implementation ArtistListViewController
 
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
+    if (self.navigationController.isNavigationBarHidden) {
+        [self.navigationController setNavigationBarHidden:NO animated:animated];
+    }
+}
+
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = @"按歌手筛选";

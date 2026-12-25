@@ -278,7 +278,8 @@
 
 - (void)viewWillDisappear:(BOOL)animated {
     [super viewWillDisappear:animated];
-    [self.navigationController setNavigationBarHidden:NO animated:animated];
+    // 导航栏隐藏/显示交给目标页面自己决定（曲库/歌手页显示，播放页隐藏），
+    // 避免 push 时同一过渡内同时做「显示 + 隐藏」两次导航栏动画导致异常。
 }
 
 - (void)viewDidLayoutSubviews {

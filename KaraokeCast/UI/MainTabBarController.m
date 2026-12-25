@@ -16,6 +16,7 @@
 #import "KTVQueueManager.h"
 #import "DLNAManager.h"
 #import "LocalPlaybackManager.h"
+#import "CrashLogger.h"
 
 static const CGFloat kSidebarWidth = 78.0;
 
@@ -257,7 +258,9 @@ static const CGFloat kSidebarWidth = 78.0;
 }
 
 - (void)showPlayerRequested:(NSNotification *)note {
+    [CrashLogger logStep:@"showPlayerRequested start"];
     [self switchToIndex:0];
+    [CrashLogger logStep:@"showPlayerRequested switched to home tab"];
     if ([self.navs[0].topViewController isKindOfClass:[NowPlayingViewController class]]) {
         return;
     }
@@ -269,7 +272,9 @@ static const CGFloat kSidebarWidth = 78.0;
     NowPlayingViewController *np = [[NowPlayingViewController alloc] init];
     np.initialMode = (queue.outputMode == KTVOutputModeCast) ? NowPlayingModeCast : NowPlayingModeLocal;
     np.initialSong = [queue songForCurrentItem];
+    [CrashLogger logStep:@"showPlayerRequested pushing NowPlaying"];
     [self.navs[0] pushViewController:np animated:YES];
+    [CrashLogger logStep:@"showPlayerRequested push returned"];
 }
 
 - (void)openDevicePickerRequested:(NSNotification *)note {

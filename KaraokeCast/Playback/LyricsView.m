@@ -59,14 +59,14 @@ static const CGFloat kLinePadding = 12.0;
 #pragma mark - Public
 
 - (void)setLines:(NSArray<LyricLine *> *)lines {
-    self.lines = lines ?: @[];
+    _lines = lines ?: @[];
     self.currentIndex = -1;
     [self recomputeHeights];
     [self setNeedsDisplay];
 }
 
 - (void)setPlaceholderText:(NSString *)text {
-    self.placeholderText = text ?: @"";
+    _placeholderText = text ?: @"";
     [self setNeedsDisplay];
 }
 

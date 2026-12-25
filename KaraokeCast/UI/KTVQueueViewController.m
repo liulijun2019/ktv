@@ -9,6 +9,7 @@
 #import "LocalPlaybackManager.h"
 #import "DLNAManager.h"
 #import "NetworkUtils.h"
+#import "CrashLogger.h"
 
 @interface KTVQueueViewController ()
 @property (nonatomic, strong) UILabel *titleLabel;
@@ -575,6 +576,7 @@
     if (![KTVQueueManager sharedManager].currentItem) {
         return;
     }
+    [CrashLogger logStep:@"queue page 全屏 tapped"];
     [[NSNotificationCenter defaultCenter] postNotificationName:KTVShowPlayerNotification object:nil];
 }
 

@@ -17,6 +17,7 @@
 		045004DBFF6D8C7DE5C8CD17 /* SongNameUtil.m in Sources */ = {isa = PBXBuildFile; fileRef = 806C7EEC97C1532F531E6364 /* SongNameUtil.m */; };
 		46D11A663C6590EF805AAB1D /* AppPaths.m in Sources */ = {isa = PBXBuildFile; fileRef = 2D330D91468300328E79EEE3 /* AppPaths.m */; };
 		EB26ED30CCC5422225604341 /* CacheManager.m in Sources */ = {isa = PBXBuildFile; fileRef = 09AA16C7F707B1F6A12E9395 /* CacheManager.m */; };
+		E94B16C05132E02800D7EB7F /* CrashLogger.m in Sources */ = {isa = PBXBuildFile; fileRef = 4D57BC2FE8F32F92F356742D /* CrashLogger.m */; };
 		E19CC9CE77266CF5CB8F5B2F /* DatabaseManager.m in Sources */ = {isa = PBXBuildFile; fileRef = 22C6A4068D945B75643DC5DC /* DatabaseManager.m */; };
 		EFE6BBA253380083E1CAB21D /* LibraryScanner.m in Sources */ = {isa = PBXBuildFile; fileRef = 8AA83940516942D53A1F5BB9 /* LibraryScanner.m */; };
 		636C4DC5B35BED54E54304D5 /* MD5Util.m in Sources */ = {isa = PBXBuildFile; fileRef = 2DA0BAD0BB3E143383A20FA2 /* MD5Util.m */; };
@@ -87,6 +88,8 @@
 		2D330D91468300328E79EEE3 /* AppPaths.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AppPaths.m; sourceTree = "<group>"; };
 		78FAC64182EC0D984873325C /* CacheManager.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = CacheManager.h; sourceTree = "<group>"; };
 		09AA16C7F707B1F6A12E9395 /* CacheManager.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = CacheManager.m; sourceTree = "<group>"; };
+		34058BD4D78BF6DEFC16FA09 /* CrashLogger.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = CrashLogger.h; sourceTree = "<group>"; };
+		4D57BC2FE8F32F92F356742D /* CrashLogger.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = CrashLogger.m; sourceTree = "<group>"; };
 		D92D04A3C5DDFF97992531D4 /* DatabaseManager.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = DatabaseManager.h; sourceTree = "<group>"; };
 		22C6A4068D945B75643DC5DC /* DatabaseManager.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = DatabaseManager.m; sourceTree = "<group>"; };
 		64929A4336F5DF4099ABDE17 /* LibraryScanner.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LibraryScanner.h; sourceTree = "<group>"; };
@@ -251,6 +254,8 @@
 				2D330D91468300328E79EEE3 /* AppPaths.m */,
 				78FAC64182EC0D984873325C /* CacheManager.h */,
 				09AA16C7F707B1F6A12E9395 /* CacheManager.m */,
+				34058BD4D78BF6DEFC16FA09 /* CrashLogger.h */,
+				4D57BC2FE8F32F92F356742D /* CrashLogger.m */,
 				D92D04A3C5DDFF97992531D4 /* DatabaseManager.h */,
 				22C6A4068D945B75643DC5DC /* DatabaseManager.m */,
 				64929A4336F5DF4099ABDE17 /* LibraryScanner.h */,
@@ -464,6 +469,7 @@
 				045004DBFF6D8C7DE5C8CD17 /* SongNameUtil.m in Sources */,
 				46D11A663C6590EF805AAB1D /* AppPaths.m in Sources */,
 				EB26ED30CCC5422225604341 /* CacheManager.m in Sources */,
+				E94B16C05132E02800D7EB7F /* CrashLogger.m in Sources */,
 				E19CC9CE77266CF5CB8F5B2F /* DatabaseManager.m in Sources */,
 				EFE6BBA253380083E1CAB21D /* LibraryScanner.m in Sources */,
 				636C4DC5B35BED54E54304D5 /* MD5Util.m in Sources */,
