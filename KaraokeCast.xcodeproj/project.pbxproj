@@ -38,6 +38,7 @@
 		597F0381FE3FD0341DB91C7B /* LocalPlaybackManager.m in Sources */ = {isa = PBXBuildFile; fileRef = 01D0843EAA246DC403301FCD /* LocalPlaybackManager.m */; };
 		AACFBBA2C5CF5638EC944747 /* LyricsParser.m in Sources */ = {isa = PBXBuildFile; fileRef = B783597334E68A3ABCAEF2FF /* LyricsParser.m */; };
 		B51BBA78F5C583D000FBEB75 /* LyricsView.m in Sources */ = {isa = PBXBuildFile; fileRef = 77B3C200D623AE6ED481199B /* LyricsView.m */; };
+		028F26B41BA4473CBE62EC46 /* MKVRemuxer.m in Sources */ = {isa = PBXBuildFile; fileRef = 013ED0ED45E05FAF455E11CF /* MKVRemuxer.m */; };
 		846D56FF9C42935C94BF54B0 /* APISourceEditViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 663C1BAE6C38B19D5FF7CBA6 /* APISourceEditViewController.m */; };
 		76EE0698093B4B5C76ABAA3F /* APISourceListViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = DB78C7DC612DBB5BD4B67D85 /* APISourceListViewController.m */; };
 		A831CD0E9DD507BE20D6D6E6 /* ArtistListViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = B9E47F0A4822213B817B6173 /* ArtistListViewController.m */; };
@@ -127,6 +128,8 @@
 		B783597334E68A3ABCAEF2FF /* LyricsParser.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = LyricsParser.m; sourceTree = "<group>"; };
 		46A9A7E1E236CB92C3D58805 /* LyricsView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LyricsView.h; sourceTree = "<group>"; };
 		77B3C200D623AE6ED481199B /* LyricsView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = LyricsView.m; sourceTree = "<group>"; };
+		52027F53F40195E19F65ED15 /* MKVRemuxer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MKVRemuxer.h; sourceTree = "<group>"; };
+		013ED0ED45E05FAF455E11CF /* MKVRemuxer.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MKVRemuxer.m; sourceTree = "<group>"; };
 		66599A2F1E9C56920DA35264 /* APISourceEditViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = APISourceEditViewController.h; sourceTree = "<group>"; };
 		663C1BAE6C38B19D5FF7CBA6 /* APISourceEditViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = APISourceEditViewController.m; sourceTree = "<group>"; };
 		B490AA57FC8D6213C5C90763 /* APISourceListViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = APISourceListViewController.h; sourceTree = "<group>"; };
@@ -317,6 +320,8 @@
 				B783597334E68A3ABCAEF2FF /* LyricsParser.m */,
 				46A9A7E1E236CB92C3D58805 /* LyricsView.h */,
 				77B3C200D623AE6ED481199B /* LyricsView.m */,
+				52027F53F40195E19F65ED15 /* MKVRemuxer.h */,
+				013ED0ED45E05FAF455E11CF /* MKVRemuxer.m */,
 			);
 			path = Playback;
 			sourceTree = "<group>";
@@ -480,6 +485,7 @@
 				597F0381FE3FD0341DB91C7B /* LocalPlaybackManager.m in Sources */,
 				AACFBBA2C5CF5638EC944747 /* LyricsParser.m in Sources */,
 				B51BBA78F5C583D000FBEB75 /* LyricsView.m in Sources */,
+				028F26B41BA4473CBE62EC46 /* MKVRemuxer.m in Sources */,
 				846D56FF9C42935C94BF54B0 /* APISourceEditViewController.m in Sources */,
 				76EE0698093B4B5C76ABAA3F /* APISourceListViewController.m in Sources */,
 				A831CD0E9DD507BE20D6D6E6 /* ArtistListViewController.m in Sources */,

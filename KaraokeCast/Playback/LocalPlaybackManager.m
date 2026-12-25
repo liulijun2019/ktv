@@ -5,6 +5,7 @@
 
 #import "LocalPlaybackManager.h"
 #import "AppPaths.h"
+#import "MKVRemuxer.h"
 #include <math.h>
 
 NSString * const LocalPlaybackManagerStateDidChangeNotification = @"LocalPlaybackManagerStateDidChangeNotification";
@@ -22,6 +23,7 @@ NSString * const LocalPlaybackManagerStateDidChangeNotification = @"LocalPlaybac
 @property (nonatomic, strong) id timeObserver;
 @property (nonatomic, strong) AVPlayerItem *observedItem;
 @property (nonatomic, assign) BOOL pausedByUser;
+@property (nonatomic, assign) NSInteger loadGeneration;
 @end
 
 @implementation LocalPlaybackManager
@@ -103,25 +105,71 @@ NSString * const LocalPlaybackManagerStateDidChangeNotification = @"LocalPlaybac
         return;
     }
     NSString *ext = [[path pathExtension] lowercaseString];
-    if (![[self class] isPlayableExtension:ext]) {
-        NSString *msg = [NSString stringWithFormat:@"本机播放器不支持 .%@ 格式视频（酷狗 MV 多为 mkv），请改用「投屏电视」播放", ext];
-        if (completion) completion([self errorWithMessage:msg]);
+
+    if ([[self class] isPlayableExtension:ext]) {
+        [self preparePlaybackSessionWithSong:song kind:kind isVideo:![self isAudioExtension:ext]];
+        [self beginPlayerItemWithPath:path completion:completion];
         return;
     }
 
+    if ([ext isEqualToString:@"mkv"]) {
+        // mkv：无损重封装为 mp4 缓存后用 AVPlayer 本机播放（首次需要几秒）
+        NSString *cachePath = [self remuxCachePathForSourcePath:path];
+        if ([[NSFileManager defaultManager] fileExistsAtPath:cachePath]) {
+            [self preparePlaybackSessionWithSong:song kind:kind isVideo:YES];
+            [self beginPlayerItemWithPath:cachePath completion:completion];
+            return;
+        }
+        [self preparePlaybackSessionWithSong:song kind:kind isVideo:YES];
+        [self postStateChanged];
+        if (completion) completion(nil);
+        NSInteger gen = self.loadGeneration;
+        __weak typeof(self) weakSelf = self;
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+            NSError *err = nil;
+            BOOL ok = [MKVRemuxer remuxMKVAtPath:path toMP4AtPath:cachePath error:&err];
+            dispatch_async(dispatch_get_main_queue(), ^{
+                typeof(self) strongSelf = weakSelf;
+                if (!strongSelf || strongSelf.loadGeneration != gen) {
+                    return;
+                }
+                if (!strongSelf.hasActiveMedia || strongSelf.state != LocalPlaybackStateBuffering) {
+                    return; // 用户已停止 / 切歌 / 切换模式
+                }
+                if (!ok) {
+                    strongSelf.state = LocalPlaybackStateError;
+                    strongSelf.hasActiveMedia = NO;
+                    NSString *reason = err.localizedDescription.length > 0 ? err.localizedDescription : @"仅支持 H.264 + AAC 编码";
+                    strongSelf.lastErrorMessage = [NSString stringWithFormat:@"无法在本机播放 mkv：%@", reason];
+                    [strongSelf postStateChanged];
+                    return;
+                }
+                [strongSelf beginPlayerItemWithPath:cachePath completion:nil];
+            });
+        });
+        return;
+    }
+
+    NSString *msg = [NSString stringWithFormat:@"本机播放器不支持 .%@ 格式视频，请改用「投屏电视」播放", ext];
+    if (completion) completion([self errorWithMessage:msg]);
+}
+
+- (void)preparePlaybackSessionWithSong:(Song *)song kind:(SongFileKind)kind isVideo:(BOOL)isVideo {
     [self.player pause];
     [self detachItemObservers];
-
+    self.loadGeneration++;
     self.currentSong = song;
     self.currentKind = kind;
-    self.isVideo = ![self isAudioExtension:ext];
+    self.isVideo = isVideo;
     self.position = 0.0;
     self.duration = song.duration > 0 ? song.duration : 0.0;
     self.lastErrorMessage = @"";
     self.pausedByUser = NO;
     self.hasActiveMedia = YES;
     self.state = LocalPlaybackStateBuffering;
+}
 
+- (void)beginPlayerItemWithPath:(NSString *)path completion:(void (^)(NSError *error))completion {
     AVPlayerItem *item = [AVPlayerItem playerItemWithURL:[NSURL fileURLWithPath:path]];
     self.observedItem = item;
     [item addObserver:self forKeyPath:@"status" options:NSKeyValueObservingOptionNew context:nil];
@@ -134,6 +182,17 @@ NSString * const LocalPlaybackManagerStateDidChangeNotification = @"LocalPlaybac
     [self.player play];
     [self postStateChanged];
     if (completion) completion(nil);
+}
+
+/// mkv 重封装后的 mp4 缓存路径：Documents/remux/<vocal|inst>_<基础名>.mp4
+- (NSString *)remuxCachePathForSourcePath:(NSString *)srcPath {
+    NSString *dir = [[AppPaths documentsPath] stringByAppendingPathComponent:@"remux"];
+    [[NSFileManager defaultManager] createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];
+    NSArray<NSString *> *comps = srcPath.pathComponents;
+    NSString *folder = comps.count >= 2 ? comps[comps.count - 2] : @"media";
+    NSString *base = [[srcPath lastPathComponent] stringByDeletingPathExtension];
+    NSString *name = [NSString stringWithFormat:@"%@_%@.mp4", folder, base];
+    return [dir stringByAppendingPathComponent:name];
 }
 
 - (void)playWithCompletion:(void (^)(NSError *error))completion {

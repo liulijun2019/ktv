@@ -41,6 +41,8 @@ static NSString * const kHeaderId = @"KTVSectionHeaderView";
 @property (nonatomic, strong) UISearchBar *searchBar;
 @property (nonatomic, strong) UIScrollView *chipScroll;
 @property (nonatomic, strong) UIScrollView *pinyinScroll;
+@property (nonatomic, strong) UIScrollView *hotScroll;
+@property (nonatomic, strong) NSArray<UIButton *> *hotButtons;
 @property (nonatomic, strong) NSArray<UIButton *> *chips;
 @property (nonatomic, strong) UIButton *artistChip;
 @property (nonatomic, strong) UIButton *pinyinChip;
@@ -78,7 +80,7 @@ static NSString * const kHeaderId = @"KTVSectionHeaderView";
     [super viewDidLoad];
     self.title = @"KTV 点歌台";
     self.edgesForExtendedLayout = UIRectEdgeNone;
-    self.view.backgroundColor = [UIColor colorWithRed:0.953 green:0.957 blue:0.976 alpha:1.0];
+    self.view.backgroundColor = [UIColor colorWithRed:0.035 green:0.05 blue:0.10 alpha:1.0];
 
     self.category = KTVCategoryAll;
     self.artistFilter = @"";
@@ -95,14 +97,16 @@ static NSString * const kHeaderId = @"KTVSectionHeaderView";
     self.searchBar = [[UISearchBar alloc] initWithFrame:CGRectZero];
     self.searchBar.delegate = self;
     self.searchBar.searchBarStyle = UISearchBarStyleMinimal;
-    self.searchBar.backgroundColor = [UIColor whiteColor];
+    self.searchBar.barStyle = UIBarStyleBlack;
+    self.searchBar.backgroundColor = [UIColor clearColor];
+    self.searchBar.tintColor = [UIColor colorWithRed:1.0 green:0.82 blue:0.36 alpha:1.0];
     self.searchBar.placeholder = @"搜歌名 / 歌手 / 拼音首字母（如 zjl），在线点歌自动下原唱+伴唱";
     [self.view addSubview:self.searchBar];
 
     // ---------- 分类标签 ----------
     self.chipScroll = [[UIScrollView alloc] initWithFrame:CGRectZero];
     self.chipScroll.showsHorizontalScrollIndicator = NO;
-    self.chipScroll.backgroundColor = [UIColor whiteColor];
+    self.chipScroll.backgroundColor = [UIColor clearColor];
     [self.view addSubview:self.chipScroll];
 
     UIButton *allChip = [self makeChipWithTitle:@"全部" tag:KTVCategoryAll];
@@ -118,10 +122,11 @@ static NSString * const kHeaderId = @"KTVSectionHeaderView";
     // ---------- 拼音 A-Z 字母条（点「拼音」后展开） ----------
     self.pinyinScroll = [[UIScrollView alloc] initWithFrame:CGRectZero];
     self.pinyinScroll.showsHorizontalScrollIndicator = NO;
-    self.pinyinScroll.backgroundColor = [UIColor whiteColor];
+    self.pinyinScroll.backgroundColor = [UIColor clearColor];
     self.pinyinScroll.hidden = YES;
     [self.view addSubview:self.pinyinScroll];
     [self buildPinyinBar];
+    [self buildHotBar];
 
     // ---------- 卡片网格 ----------
     UICollectionViewFlowLayout *layout = [[UICollectionViewFlowLayout alloc] init];
@@ -149,7 +154,7 @@ static NSString * const kHeaderId = @"KTVSectionHeaderView";
     self.emptyLabel.numberOfLines = 0;
     self.emptyLabel.textAlignment = NSTextAlignmentCenter;
     self.emptyLabel.font = [UIFont systemFontOfSize:16.0];
-    self.emptyLabel.textColor = [UIColor colorWithRed:0.48 green:0.50 blue:0.58 alpha:1.0];
+    self.emptyLabel.textColor = [UIColor colorWithRed:0.53 green:0.57 blue:0.69 alpha:1.0];
     [emptyContainer addSubview:self.emptyLabel];
     self.collectionView.backgroundView = emptyContainer;
 
@@ -251,6 +256,10 @@ static NSString * const kHeaderId = @"KTVSectionHeaderView";
         self.pinyinScroll.frame = CGRectMake(0.0, top, w, 42.0);
         top += 42.0;
     }
+    if (!self.hotScroll.hidden) {
+        self.hotScroll.frame = CGRectMake(0.0, top, w, 40.0);
+        top += 40.0;
+    }
     self.collectionView.frame = CGRectMake(0.0, top, w, h - top);
 
     // 空状态文字
@@ -305,6 +314,58 @@ static NSString * const kHeaderId = @"KTVSectionHeaderView";
     [self updateLetterStyles];
 }
 
+- (void)buildHotBar {
+    self.hotScroll = [[UIScrollView alloc] initWithFrame:CGRectZero];
+    self.hotScroll.showsHorizontalScrollIndicator = NO;
+    self.hotScroll.hidden = YES;
+    [self.view addSubview:self.hotScroll];
+
+    NSArray<NSString *> *keywords = @[@"晴天", @"周杰伦", @"KTV伴奏", @"新歌", @"海阔天空", @"小幸运"];
+    NSMutableArray<UIButton *> *buttons = [NSMutableArray array];
+    for (NSUInteger i = 0; i < keywords.count; i++) {
+        UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
+        [button setTitle:keywords[i] forState:UIControlStateNormal];
+        [button setTitleColor:[UIColor colorWithRed:0.82 green:0.85 blue:0.93 alpha:1.0] forState:UIControlStateNormal];
+        button.titleLabel.font = [UIFont systemFontOfSize:12.5];
+        button.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.06];
+        button.layer.cornerRadius = 15.0;
+        button.layer.borderWidth = 1.0;
+        button.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.12].CGColor;
+        button.tag = (NSInteger)i;
+        [button addTarget:self action:@selector(hotTapped:) forControlEvents:UIControlEventTouchUpInside];
+        [self.hotScroll addSubview:button];
+        [buttons addObject:button];
+    }
+    self.hotButtons = buttons;
+    [self layoutHotBar];
+}
+
+- (void)layoutHotBar {
+    CGFloat x = 16.0;
+    CGFloat h = 30.0;
+    for (UIButton *button in self.hotButtons) {
+        NSString *title = [button titleForState:UIControlStateNormal] ?: @"";
+        NSDictionary *attrs = @{NSFontAttributeName: button.titleLabel.font ?: [UIFont systemFontOfSize:12.5]};
+        CGSize ts = [title boundingRectWithSize:CGSizeMake(300.0, h) options:NSStringDrawingUsesLineFragmentOrigin attributes:attrs context:nil].size;
+        CGFloat bw = MAX(48.0, ceil(ts.width) + 24.0);
+        button.frame = CGRectMake(x, 5.0, bw, h);
+        x += bw + 7.0;
+    }
+    self.hotScroll.contentSize = CGSizeMake(x + 4.0, 40.0);
+}
+
+- (void)hotTapped:(UIButton *)sender {
+    NSString *kw = [sender titleForState:UIControlStateNormal] ?: @"";
+    self.searchBar.text = kw;
+    self.searchKeyword = kw;
+    [self.searchTimer invalidate];
+    [self.onlineTimer invalidate];
+    [self reloadFromDB];
+    if (kw.length > 0) {
+        [self startOnlineSearch];
+    }
+}
+
 - (void)layoutPinyinLetters {
     CGFloat x = 12.0;
     for (UIButton *button in self.letterButtons) {
@@ -319,26 +380,26 @@ static NSString * const kHeaderId = @"KTVSectionHeaderView";
         NSString *letter = [button titleForState:UIControlStateNormal] ?: @"";
         BOOL selected = (self.pinyinLetter.length > 0 && [letter isEqualToString:self.pinyinLetter]);
         if (selected) {
-            button.backgroundColor = [UIColor colorWithRed:0.93 green:0.45 blue:0.10 alpha:1.0];
-            [button setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
-            button.layer.borderColor = [UIColor colorWithRed:0.93 green:0.45 blue:0.10 alpha:1.0].CGColor;
+            button.backgroundColor = [UIColor colorWithRed:1.0 green:0.82 blue:0.36 alpha:1.0];
+            [button setTitleColor:[UIColor colorWithRed:0.17 green:0.11 blue:0.02 alpha:1.0] forState:UIControlStateNormal];
+            button.layer.borderColor = [UIColor colorWithRed:1.0 green:0.82 blue:0.36 alpha:1.0].CGColor;
         } else {
-            button.backgroundColor = [UIColor whiteColor];
-            [button setTitleColor:[UIColor colorWithRed:0.28 green:0.30 blue:0.38 alpha:1.0] forState:UIControlStateNormal];
-            button.layer.borderColor = [UIColor colorWithRed:0.87 green:0.88 blue:0.93 alpha:1.0].CGColor;
+            button.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.06];
+            [button setTitleColor:[UIColor colorWithRed:0.76 green:0.80 blue:0.88 alpha:1.0] forState:UIControlStateNormal];
+            button.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.12].CGColor;
         }
     }
 }
 
 - (void)styleChip:(UIButton *)chip selected:(BOOL)selected {
     if (selected) {
-        chip.backgroundColor = [UIColor colorWithRed:0.42 green:0.27 blue:0.85 alpha:1.0];
+        chip.backgroundColor = [UIColor colorWithRed:0.545 green:0.424 blue:1.0 alpha:1.0];
         [chip setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
-        chip.layer.borderColor = [UIColor colorWithRed:0.42 green:0.27 blue:0.85 alpha:1.0].CGColor;
+        chip.layer.borderColor = [UIColor clearColor].CGColor;
     } else {
-        chip.backgroundColor = [UIColor colorWithRed:0.95 green:0.955 blue:0.975 alpha:1.0];
-        [chip setTitleColor:[UIColor colorWithRed:0.28 green:0.30 blue:0.38 alpha:1.0] forState:UIControlStateNormal];
-        chip.layer.borderColor = [UIColor colorWithRed:0.89 green:0.90 blue:0.94 alpha:1.0].CGColor;
+        chip.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.06];
+        [chip setTitleColor:[UIColor colorWithRed:0.76 green:0.80 blue:0.88 alpha:1.0] forState:UIControlStateNormal];
+        chip.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.12].CGColor;
     }
 }
 
@@ -572,9 +633,11 @@ static NSString * const kHeaderId = @"KTVSectionHeaderView";
     }
 
     self.localSongs = result ?: @[];
+    self.hotScroll.hidden = (self.searchKeyword.length > 0);
     [self.collectionView reloadData];
     [self updateEmptyState];
     [self updateChips];
+    [self.view setNeedsLayout];
 }
 
 #pragma mark - Online cloud search (酷狗MV)
@@ -799,10 +862,10 @@ static NSString * const kHeaderId = @"KTVSectionHeaderView";
 - (UICollectionReusableView *)collectionView:(UICollectionView *)collectionView viewForSupplementaryElementOfKind:(NSString *)kind atIndexPath:(NSIndexPath *)indexPath {
     KTVSectionHeaderView *header = [collectionView dequeueReusableSupplementaryViewOfKind:kind withReuseIdentifier:kHeaderId forIndexPath:indexPath];
     if ([self isOnlineSection:indexPath.section]) {
-        header.titleLabel.textColor = [UIColor colorWithRed:0.16 green:0.42 blue:0.86 alpha:1.0];
+        header.titleLabel.textColor = [UIColor colorWithRed:0.44 green:0.69 blue:1.0 alpha:1.0];
         header.titleLabel.text = [NSString stringWithFormat:@"在线云曲库（酷狗MV视频） · %@", self.onlineStatus.length > 0 ? self.onlineStatus : @"输入歌名后自动搜索"];
     } else {
-        header.titleLabel.textColor = [UIColor colorWithRed:0.25 green:0.27 blue:0.35 alpha:1.0];
+        header.titleLabel.textColor = [UIColor colorWithRed:0.88 green:0.90 blue:0.96 alpha:1.0];
         NSString *title = self.searchKeyword.length > 0
             ? [NSString stringWithFormat:@"本地曲库 · 找到 %lu 首", (unsigned long)self.localSongs.count]
             : [NSString stringWithFormat:@"本地曲库 · 共 %lu 首", (unsigned long)self.localSongs.count];

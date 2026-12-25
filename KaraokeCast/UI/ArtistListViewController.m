@@ -15,6 +15,9 @@
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = @"按歌手筛选";
+    self.view.backgroundColor = [UIColor colorWithRed:0.035 green:0.05 blue:0.10 alpha:1.0];
+    self.tableView.backgroundColor = [UIColor colorWithRed:0.035 green:0.05 blue:0.10 alpha:1.0];
+    self.tableView.separatorColor = [UIColor colorWithWhite:1.0 alpha:0.08];
     self.artists = [[DatabaseManager sharedManager] artistsWithCounts];
     UIView *footer = [[UIView alloc] initWithFrame:CGRectZero];
     footer.backgroundColor = [UIColor clearColor];
@@ -47,12 +50,13 @@
     }
     cell.textLabel.text = artist;
     cell.detailTextLabel.text = detail;
-    cell.detailTextLabel.textColor = [UIColor grayColor];
+    cell.detailTextLabel.textColor = [UIColor colorWithRed:0.58 green:0.62 blue:0.73 alpha:1.0];
+    cell.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.05];
     BOOL isSelected = (indexPath.row == 0)
         ? (self.selectedArtist.length == 0)
         : [self.selectedArtist isEqualToString:artist];
     cell.accessoryType = isSelected ? UITableViewCellAccessoryCheckmark : (indexPath.row == 0 ? UITableViewCellAccessoryNone : UITableViewCellAccessoryNone);
-    cell.textLabel.textColor = isSelected ? self.view.tintColor : [UIColor blackColor];
+    cell.textLabel.textColor = isSelected ? [UIColor colorWithRed:1.0 green:0.82 blue:0.36 alpha:1.0] : [UIColor colorWithWhite:0.92 alpha:1.0];
     return cell;
 }
 

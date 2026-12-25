@@ -33,19 +33,25 @@
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = @"在线";
+    self.view.backgroundColor = [UIColor colorWithRed:0.035 green:0.05 blue:0.10 alpha:1.0];
+    self.tableView.backgroundColor = [UIColor colorWithRed:0.035 green:0.05 blue:0.10 alpha:1.0];
+    self.tableView.separatorColor = [UIColor colorWithWhite:1.0 alpha:0.08];
     self.results = @[];
     self.videoOnly = YES; // 默认视频模式（电视投屏以 MV / KTV 视频为主）
 
     [self.tableView registerClass:[OnlineSongCell class] forCellReuseIdentifier:@"OnlineSongCell"];
     self.tableView.rowHeight = [OnlineSongCell cellHeight];
     self.tableView.tableFooterView = [[UIView alloc] initWithFrame:CGRectZero];
-    self.tableView.contentInset = UIEdgeInsetsMake(0, 0, kMiniPlayerHeight, 0);
-    self.tableView.scrollIndicatorInsets = UIEdgeInsetsMake(0, 0, kMiniPlayerHeight, 0);
+    self.tableView.contentInset = UIEdgeInsetsMake(0, 0, 74.0, 0);
+    self.tableView.scrollIndicatorInsets = UIEdgeInsetsMake(0, 0, 74.0, 0);
 
     UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.tableView.bounds.size.width, 132)];
     self.searchBar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, header.bounds.size.width, 56)];
     self.searchBar.delegate = self;
     self.searchBar.placeholder = @"搜索在线视频 / 伴奏，如：晴天 KTV伴奏";
+    self.searchBar.searchBarStyle = UISearchBarStyleMinimal;
+    self.searchBar.barStyle = UIBarStyleBlack;
+    self.searchBar.tintColor = [UIColor colorWithRed:1.0 green:0.82 blue:0.36 alpha:1.0];
     self.searchBar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     [header addSubview:self.searchBar];
 
@@ -58,7 +64,7 @@
 
     self.statusLabel = [[UILabel alloc] initWithFrame:CGRectMake(16, 98, header.bounds.size.width - 32, 28)];
     self.statusLabel.font = [UIFont systemFontOfSize:13.0];
-    self.statusLabel.textColor = [UIColor grayColor];
+    self.statusLabel.textColor = [UIColor colorWithRed:0.58 green:0.62 blue:0.73 alpha:1.0];
     self.statusLabel.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     self.statusLabel.numberOfLines = 1;
     self.statusLabel.lineBreakMode = NSLineBreakByTruncatingTail;
@@ -69,7 +75,7 @@
     self.emptyLabel.numberOfLines = 0;
     self.emptyLabel.textAlignment = NSTextAlignmentCenter;
     self.emptyLabel.font = [UIFont systemFontOfSize:15.0];
-    self.emptyLabel.textColor = [UIColor grayColor];
+    self.emptyLabel.textColor = [UIColor colorWithRed:0.58 green:0.62 blue:0.73 alpha:1.0];
     self.emptyLabel.text = @"输入关键词后点键盘「搜索」\n\n· 视频模式：酷狗 MV（含 KTV 伴奏视频），下载 mp4 / mkv\n· 音频模式：酷我 / 网易云（含 KTV 版伴奏、纯音乐）\n· 标题带「伴奏 / KTV / 纯音乐」的结果下载到 inst/（伴奏），其余下载到 vocal/（原唱）\n· 同名原唱 + 伴奏自动配对成一首歌，下载后自动拉取歌词与封面";
     self.tableView.backgroundView = self.emptyLabel;
 

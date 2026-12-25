@@ -24,26 +24,28 @@
     self = [super initWithStyle:style reuseIdentifier:reuseIdentifier];
     if (self) {
         self.selectionStyle = UITableViewCellSelectionStyleNone;
+        self.backgroundColor = [UIColor clearColor];
+        self.contentView.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.06];
 
         _titleLabel = [[UILabel alloc] initWithFrame:CGRectZero];
         _titleLabel.font = [UIFont boldSystemFontOfSize:16.0];
-        _titleLabel.textColor = [UIColor blackColor];
+        _titleLabel.textColor = [UIColor colorWithWhite:0.95 alpha:1.0];
         _titleLabel.lineBreakMode = NSLineBreakByTruncatingTail;
         [self.contentView addSubview:_titleLabel];
 
         _subtitleLabel = [[UILabel alloc] initWithFrame:CGRectZero];
         _subtitleLabel.font = [UIFont systemFontOfSize:12.0];
-        _subtitleLabel.textColor = [UIColor darkGrayColor];
+        _subtitleLabel.textColor = [UIColor colorWithRed:0.58 green:0.62 blue:0.73 alpha:1.0];
         _subtitleLabel.lineBreakMode = NSLineBreakByTruncatingTail;
         [self.contentView addSubview:_subtitleLabel];
 
         _progressView = [[UIProgressView alloc] initWithProgressViewStyle:UIProgressViewStyleDefault];
-        _progressView.progressTintColor = [UIColor colorWithRed:0.0 green:0.48 blue:1.0 alpha:1.0];
+        _progressView.progressTintColor = [UIColor colorWithRed:0.545 green:0.424 blue:1.0 alpha:1.0];
         [self.contentView addSubview:_progressView];
 
         _statusLabel = [[UILabel alloc] initWithFrame:CGRectZero];
         _statusLabel.font = [UIFont systemFontOfSize:12.0];
-        _statusLabel.textColor = [UIColor grayColor];
+        _statusLabel.textColor = [UIColor colorWithRed:0.58 green:0.62 blue:0.73 alpha:1.0];
         _statusLabel.lineBreakMode = NSLineBreakByTruncatingTail;
         [self.contentView addSubview:_statusLabel];
 
@@ -82,7 +84,7 @@
     switch (item.status) {
         case DownloadItemStatusQueued: {
             self.statusLabel.text = @"排队中（最多同时下载 2 个任务）";
-            self.statusLabel.textColor = [UIColor grayColor];
+            self.statusLabel.textColor = [UIColor colorWithRed:0.58 green:0.62 blue:0.73 alpha:1.0];
             [self setActionTitle:@"暂停" color:[UIColor colorWithRed:0.85 green:0.45 blue:0.05 alpha:1.0] hidden:NO];
             break;
         }
@@ -91,13 +93,13 @@
                 ? [NSString stringWithFormat:@"%@ / %@", [NetworkUtils formatBytes:item.totalBytesWritten], [NetworkUtils formatBytes:item.totalBytesExpected]]
                 : [NetworkUtils formatBytes:item.totalBytesWritten];
             self.statusLabel.text = [NSString stringWithFormat:@"下载中 … %@", detail];
-            self.statusLabel.textColor = [UIColor grayColor];
+            self.statusLabel.textColor = [UIColor colorWithRed:0.58 green:0.62 blue:0.73 alpha:1.0];
             [self setActionTitle:@"暂停" color:[UIColor colorWithRed:0.85 green:0.45 blue:0.05 alpha:1.0] hidden:NO];
             break;
         }
         case DownloadItemStatusPaused: {
             self.statusLabel.text = item.hasResumeData ? @"已暂停（点「继续」断点续传）" : @"已暂停（点「继续」重新下载）";
-            self.statusLabel.textColor = [UIColor grayColor];
+            self.statusLabel.textColor = [UIColor colorWithRed:0.58 green:0.62 blue:0.73 alpha:1.0];
             [self setActionTitle:@"继续" color:[UIColor colorWithRed:0.0 green:0.48 blue:1.0 alpha:1.0] hidden:NO];
             break;
         }

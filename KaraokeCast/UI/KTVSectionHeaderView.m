@@ -16,7 +16,7 @@
     if (self) {
         _titleLabel = [[UILabel alloc] initWithFrame:CGRectZero];
         _titleLabel.font = [UIFont boldSystemFontOfSize:15.0];
-        _titleLabel.textColor = [UIColor colorWithRed:0.25 green:0.27 blue:0.35 alpha:1.0];
+        _titleLabel.textColor = [UIColor colorWithWhite:0.90 alpha:1.0];
         _titleLabel.numberOfLines = 1;
         _titleLabel.lineBreakMode = NSLineBreakByTruncatingTail;
         [self addSubview:_titleLabel];
@@ -26,7 +26,7 @@
 
 - (void)layoutSubviews {
     [super layoutSubviews];
-    self.titleLabel.frame = CGRectMake(4.0, self.bounds.size.height - 28.0, self.bounds.size.width - 8.0, 22.0);
+    self.titleLabel.frame = CGRectMake(6.0, self.bounds.size.height - 28.0, self.bounds.size.width - 12.0, 22.0);
 }
 
 @end

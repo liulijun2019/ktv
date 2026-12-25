@@ -30,36 +30,36 @@ static const CGFloat kCardHeight = 256.0;
 - (instancetype)initWithFrame:(CGRect)frame {
     self = [super initWithFrame:frame];
     if (self) {
-        self.contentView.backgroundColor = [UIColor whiteColor];
-        self.contentView.layer.cornerRadius = 12.0;
+        self.contentView.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.065];
+        self.contentView.layer.cornerRadius = 16.0;
         self.contentView.layer.borderWidth = 1.0;
-        self.contentView.layer.borderColor = [UIColor colorWithRed:0.89 green:0.90 blue:0.94 alpha:1.0].CGColor;
+        self.contentView.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.10].CGColor;
         self.contentView.clipsToBounds = YES;
 
         _coverView = [[UIImageView alloc] initWithFrame:CGRectZero];
         _coverView.contentMode = UIViewContentModeScaleAspectFill;
         _coverView.clipsToBounds = YES;
-        _coverView.layer.cornerRadius = 8.0;
-        _coverView.backgroundColor = [UIColor colorWithRed:0.93 green:0.94 blue:0.97 alpha:1.0];
+        _coverView.layer.cornerRadius = 12.0;
+        _coverView.backgroundColor = [UIColor colorWithRed:0.16 green:0.20 blue:0.32 alpha:1.0];
         _coverView.userInteractionEnabled = NO;
         [self.contentView addSubview:_coverView];
 
         _placeholderLabel = [[UILabel alloc] initWithFrame:CGRectZero];
         _placeholderLabel.text = @"♪";
         _placeholderLabel.font = [UIFont systemFontOfSize:40.0];
-        _placeholderLabel.textColor = [UIColor colorWithWhite:0.62 alpha:1.0];
+        _placeholderLabel.textColor = [UIColor colorWithWhite:0.85 alpha:0.85];
         _placeholderLabel.textAlignment = NSTextAlignmentCenter;
         [_coverView addSubview:_placeholderLabel];
 
         _titleLabel = [[UILabel alloc] initWithFrame:CGRectZero];
         _titleLabel.font = [UIFont boldSystemFontOfSize:17.0];
-        _titleLabel.textColor = [UIColor colorWithRed:0.13 green:0.14 blue:0.20 alpha:1.0];
+        _titleLabel.textColor = [UIColor colorWithWhite:0.95 alpha:1.0];
         _titleLabel.lineBreakMode = NSLineBreakByTruncatingTail;
         [self.contentView addSubview:_titleLabel];
 
         _artistLabel = [[UILabel alloc] initWithFrame:CGRectZero];
         _artistLabel.font = [UIFont systemFontOfSize:13.0];
-        _artistLabel.textColor = [UIColor colorWithRed:0.45 green:0.47 blue:0.55 alpha:1.0];
+        _artistLabel.textColor = [UIColor colorWithRed:0.58 green:0.62 blue:0.73 alpha:1.0];
         _artistLabel.lineBreakMode = NSLineBreakByTruncatingTail;
         [self.contentView addSubview:_artistLabel];
 
@@ -71,9 +71,8 @@ static const CGFloat kCardHeight = 256.0;
         [self.contentView addSubview:_lyricTag];
 
         _actionButton = [UIButton buttonWithType:UIButtonTypeCustom];
-        _actionButton.titleLabel.font = [UIFont boldSystemFontOfSize:15.0];
-        _actionButton.layer.cornerRadius = 8.0;
-        [_actionButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
+        _actionButton.titleLabel.font = [UIFont boldSystemFontOfSize:14.0];
+        _actionButton.layer.cornerRadius = 10.0;
         [_actionButton addTarget:self action:@selector(actionTapped) forControlEvents:UIControlEventTouchUpInside];
         [self.contentView addSubview:_actionButton];
 
@@ -88,7 +87,7 @@ static const CGFloat kCardHeight = 256.0;
     UILabel *label = [[UILabel alloc] initWithFrame:CGRectZero];
     label.font = [UIFont boldSystemFontOfSize:11.0];
     label.textAlignment = NSTextAlignmentCenter;
-    label.layer.cornerRadius = 4.0;
+    label.layer.cornerRadius = 5.0;
     label.clipsToBounds = YES;
     return label;
 }
@@ -114,28 +113,28 @@ static const CGFloat kCardHeight = 256.0;
         x += tagWidth + 5.0;
     }
 
-    self.actionButton.frame = CGRectMake(10.0, h - 40.0, w - 20.0, 32.0);
+    self.actionButton.frame = CGRectMake(10.0, h - 42.0, w - 20.0, 34.0);
 }
 
 - (void)setTag:(UILabel *)tag text:(NSString *)text active:(BOOL)active color:(UIColor *)color {
     tag.hidden = NO;
     tag.text = text;
     if (active) {
-        tag.backgroundColor = [color colorWithAlphaComponent:0.14];
+        tag.backgroundColor = [color colorWithAlphaComponent:0.18];
         tag.textColor = color;
     } else {
-        tag.backgroundColor = [UIColor colorWithRed:0.94 green:0.945 blue:0.965 alpha:1.0];
-        tag.textColor = [UIColor colorWithWhite:0.68 alpha:1.0];
+        tag.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.07];
+        tag.textColor = [UIColor colorWithRed:0.49 green:0.53 blue:0.65 alpha:1.0];
     }
     [tag setNeedsLayout];
 }
 
-- (void)setButtonTitle:(NSString *)title enabled:(BOOL)enabled color:(UIColor *)color {
+- (void)setButtonTitle:(NSString *)title enabled:(BOOL)enabled bg:(UIColor *)bg fg:(UIColor *)fg {
     [self.actionButton setTitle:title forState:UIControlStateNormal];
     self.actionButton.enabled = enabled;
-    self.actionButton.backgroundColor = enabled ? color : [UIColor colorWithRed:0.90 green:0.91 blue:0.94 alpha:1.0];
-    [self.actionButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
-    [self.actionButton setTitleColor:[UIColor colorWithWhite:0.55 alpha:1.0] forState:UIControlStateDisabled];
+    self.actionButton.backgroundColor = enabled ? bg : [UIColor colorWithWhite:1.0 alpha:0.09];
+    [self.actionButton setTitleColor:fg forState:UIControlStateNormal];
+    [self.actionButton setTitleColor:[UIColor colorWithRed:0.49 green:0.53 blue:0.65 alpha:1.0] forState:UIControlStateDisabled];
 }
 
 - (void)configureWithSong:(Song *)song corrupt:(BOOL)corrupt {
@@ -144,25 +143,28 @@ static const CGFloat kCardHeight = 256.0;
     NSString *durationText = song.duration > 0 ? [NetworkUtils formatDuration:song.duration] : @"--:--";
     if (corrupt) {
         self.artistLabel.text = [NSString stringWithFormat:@"%@ · 文件损坏，长按可删除", song.displayArtist];
-        self.artistLabel.textColor = [UIColor redColor];
+        self.artistLabel.textColor = [UIColor colorWithRed:1.0 green:0.42 blue:0.45 alpha:1.0];
     } else {
         self.artistLabel.text = [NSString stringWithFormat:@"%@ · %@", song.displayArtist, durationText];
-        self.artistLabel.textColor = [UIColor colorWithRed:0.45 green:0.47 blue:0.55 alpha:1.0];
+        self.artistLabel.textColor = [UIColor colorWithRed:0.58 green:0.62 blue:0.73 alpha:1.0];
     }
 
-    UIColor *green = [UIColor colorWithRed:0.12 green:0.60 blue:0.36 alpha:1.0];
-    UIColor *orange = [UIColor colorWithRed:0.93 green:0.45 blue:0.10 alpha:1.0];
-    UIColor *purple = [UIColor colorWithRed:0.42 green:0.27 blue:0.85 alpha:1.0];
+    UIColor *green = [UIColor colorWithRed:0.24 green:0.86 blue:0.59 alpha:1.0];
+    UIColor *orange = [UIColor colorWithRed:1.0 green:0.62 blue:0.38 alpha:1.0];
+    UIColor *purple = [UIColor colorWithRed:0.65 green:0.55 blue:1.0 alpha:1.0];
     [self setTag:self.vocalTag text:@"原唱" active:song.hasVocal color:green];
     [self setTag:self.instTag text:@"伴唱" active:song.hasInst color:orange];
     [self setTag:self.lyricTag text:@"歌词" active:song.hasLyrics color:purple];
 
+    UIColor *gold = [UIColor colorWithRed:1.0 green:0.82 blue:0.36 alpha:1.0];
+    UIColor *darkText = [UIColor colorWithRed:0.17 green:0.11 blue:0.02 alpha:1.0];
+    UIColor *warm = [UIColor colorWithRed:1.0 green:0.55 blue:0.29 alpha:1.0];
     if (!song.hasVocal) {
-        [self setButtonTitle:@"下载原唱视频" enabled:YES color:orange];
+        [self setButtonTitle:@"下载原唱视频" enabled:YES bg:warm fg:[UIColor whiteColor]];
     } else if (!song.hasInst) {
-        [self setButtonTitle:@"下载伴唱视频" enabled:YES color:orange];
+        [self setButtonTitle:@"下载伴唱视频" enabled:YES bg:warm fg:[UIColor whiteColor]];
     } else {
-        [self setButtonTitle:@"＋ 点歌" enabled:YES color:purple];
+        [self setButtonTitle:@"＋ 点歌" enabled:YES bg:gold fg:darkText];
     }
     [self setNeedsLayout];
 

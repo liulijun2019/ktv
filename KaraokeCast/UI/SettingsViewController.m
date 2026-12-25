@@ -36,9 +36,12 @@ typedef NS_ENUM(NSInteger, SettingsSection) {
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = @"设置";
+    self.view.backgroundColor = [UIColor colorWithRed:0.035 green:0.05 blue:0.10 alpha:1.0];
+    self.tableView.backgroundColor = [UIColor colorWithRed:0.035 green:0.05 blue:0.10 alpha:1.0];
+    self.tableView.separatorColor = [UIColor colorWithWhite:1.0 alpha:0.08];
     self.tableView.rowHeight = 48.0;
-    self.tableView.contentInset = UIEdgeInsetsMake(0, 0, kMiniPlayerHeight, 0);
-    self.tableView.scrollIndicatorInsets = UIEdgeInsetsMake(0, 0, kMiniPlayerHeight, 0);
+    self.tableView.contentInset = UIEdgeInsetsMake(0, 0, 74.0, 0);
+    self.tableView.scrollIndicatorInsets = UIEdgeInsetsMake(0, 0, 74.0, 0);
 
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(dataDidChange:)
@@ -120,10 +123,12 @@ typedef NS_ENUM(NSInteger, SettingsSection) {
 
 - (UITableViewCell *)cellWithTitle:(NSString *)title detail:(NSString *)detail accessory:(UITableViewCellAccessoryType)accessory detailColor:(UIColor *)detailColor {
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:nil];
+    cell.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.06];
+    cell.textLabel.textColor = [UIColor colorWithWhite:0.93 alpha:1.0];
     cell.textLabel.text = title;
     cell.textLabel.font = [UIFont systemFontOfSize:16.0];
     cell.detailTextLabel.text = detail;
-    cell.detailTextLabel.textColor = detailColor ?: [UIColor grayColor];
+    cell.detailTextLabel.textColor = detailColor ?: [UIColor colorWithRed:0.58 green:0.62 blue:0.73 alpha:1.0];
     cell.detailTextLabel.font = [UIFont systemFontOfSize:14.0];
     cell.accessoryType = accessory;
     return cell;
@@ -169,7 +174,8 @@ typedef NS_ENUM(NSInteger, SettingsSection) {
             UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
             cell.textLabel.numberOfLines = 0;
             cell.textLabel.font = [UIFont systemFontOfSize:14.0];
-            cell.textLabel.textColor = [UIColor darkGrayColor];
+            cell.textLabel.textColor = [UIColor colorWithRed:0.58 green:0.62 blue:0.73 alpha:1.0];
+            cell.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.06];
             cell.textLabel.text = @"蓝牙话筒请直接连接蓝牙音箱 / 功放使用。iPad 只负责点歌台与歌词屏，不采集、不处理话筒音频（A7 芯片性能与 1GB 内存限制）。";
             cell.selectionStyle = UITableViewCellSelectionStyleNone;
             return cell;
@@ -181,10 +187,24 @@ typedef NS_ENUM(NSInteger, SettingsSection) {
             return [self cellWithTitle:@"文件导入说明" detail:@"" accessory:UITableViewCellAccessoryDisclosureIndicator detailColor:nil];
         }
         case SettingsSectionAbout: {
-            return [self cellWithTitle:@"K歌投屏 1.0.0" detail:@"iPad mini 2 · iOS 12 适配版" accessory:UITableViewCellAccessoryNone detailColor:nil];
+            return [self cellWithTitle:@"K歌投屏 1.3.1" detail:@"iPad mini 2 · iOS 12 横屏 KTV 版" accessory:UITableViewCellAccessoryNone detailColor:nil];
         }
     }
     return [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
+}
+
+- (void)tableView:(UITableView *)tableView willDisplayHeaderView:(UIView *)view forSection:(NSInteger)section {
+    if ([view isKindOfClass:[UITableViewHeaderFooterView class]]) {
+        UITableViewHeaderFooterView *hv = (UITableViewHeaderFooterView *)view;
+        hv.textLabel.textColor = [UIColor colorWithRed:0.53 green:0.57 blue:0.69 alpha:1.0];
+    }
+}
+
+- (void)tableView:(UITableView *)tableView willDisplayFooterView:(UIView *)view forSection:(NSInteger)section {
+    if ([view isKindOfClass:[UITableViewHeaderFooterView class]]) {
+        UITableViewHeaderFooterView *hv = (UITableViewHeaderFooterView *)view;
+        hv.textLabel.textColor = [UIColor colorWithRed:0.48 green:0.52 blue:0.65 alpha:1.0];
+    }
 }
 
 #pragma mark - Table delegate

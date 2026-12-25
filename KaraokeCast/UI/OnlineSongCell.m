@@ -27,12 +27,14 @@
     self = [super initWithStyle:style reuseIdentifier:reuseIdentifier];
     if (self) {
         self.selectionStyle = UITableViewCellSelectionStyleNone;
+        self.backgroundColor = [UIColor clearColor];
+        self.contentView.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.06];
 
         _coverView = [[UIImageView alloc] initWithFrame:CGRectZero];
         _coverView.contentMode = UIViewContentModeScaleAspectFill;
         _coverView.clipsToBounds = YES;
         _coverView.layer.cornerRadius = 6.0;
-        _coverView.backgroundColor = [UIColor colorWithWhite:0.9 alpha:1.0];
+        _coverView.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.10];
         [self.contentView addSubview:_coverView];
 
         _placeholderLabel = [[UILabel alloc] initWithFrame:CGRectZero];
@@ -44,13 +46,13 @@
 
         _titleLabel = [[UILabel alloc] initWithFrame:CGRectZero];
         _titleLabel.font = [UIFont boldSystemFontOfSize:17.0];
-        _titleLabel.textColor = [UIColor blackColor];
+        _titleLabel.textColor = [UIColor colorWithWhite:0.95 alpha:1.0];
         _titleLabel.lineBreakMode = NSLineBreakByTruncatingTail;
         [self.contentView addSubview:_titleLabel];
 
         _subtitleLabel = [[UILabel alloc] initWithFrame:CGRectZero];
         _subtitleLabel.font = [UIFont systemFontOfSize:13.0];
-        _subtitleLabel.textColor = [UIColor darkGrayColor];
+        _subtitleLabel.textColor = [UIColor colorWithRed:0.58 green:0.62 blue:0.73 alpha:1.0];
         _subtitleLabel.lineBreakMode = NSLineBreakByTruncatingTail;
         [self.contentView addSubview:_subtitleLabel];
 
@@ -95,10 +97,10 @@
     [self.downloadButton setTitle:title forState:UIControlStateNormal];
     self.downloadButton.enabled = enabled;
     if (solid) {
-        self.downloadButton.backgroundColor = enabled ? color : [UIColor colorWithWhite:0.9 alpha:1.0];
+        self.downloadButton.backgroundColor = enabled ? color : [UIColor colorWithWhite:1.0 alpha:0.09];
         [self.downloadButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
-        [self.downloadButton setTitleColor:[UIColor colorWithWhite:0.45 alpha:1.0] forState:UIControlStateDisabled];
-        self.downloadButton.layer.borderColor = (enabled ? color : [UIColor colorWithWhite:0.85 alpha:1.0]).CGColor;
+        [self.downloadButton setTitleColor:[UIColor colorWithRed:0.58 green:0.62 blue:0.73 alpha:1.0] forState:UIControlStateDisabled];
+        self.downloadButton.layer.borderColor = [UIColor clearColor].CGColor;
     } else {
         self.downloadButton.backgroundColor = [UIColor clearColor];
         [self.downloadButton setTitleColor:color forState:UIControlStateNormal];

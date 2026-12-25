@@ -32,6 +32,7 @@ static const NSUInteger kQueueLimit = 50;
 @property (nonatomic, assign) NSTimeInterval suppressAutoNextUntil;
 @property (nonatomic, strong, readwrite) NSError *lastError;
 @property (nonatomic, assign) NSTimeInterval lastPendingPostTime;
+@property (nonatomic, assign) BOOL reportedErrorForCurrent;
 @end
 
 @implementation KTVQueueManager
@@ -298,6 +299,7 @@ static const NSUInteger kQueueLimit = 50;
     item.playingKind = kind;
     self.currentItem = item;
     self.lastError = nil;
+    self.reportedErrorForCurrent = NO;
     self.suppressAutoNextUntil = [[NSDate date] timeIntervalSinceReferenceDate] + 1.2;
     [self postChange];
 
@@ -491,7 +493,27 @@ static const NSUInteger kQueueLimit = 50;
 - (void)playbackStateChanged:(NSNotification *)note {
     dispatch_async(dispatch_get_main_queue(), ^{
         [self handleAutoNextIfNeeded];
+        [self handleLocalErrorIfNeeded];
     });
+}
+
+/// 本机播放异步出错（如 mkv 重封装失败）时，弹出错误并给出 改用投屏 / 切歌 选项
+- (void)handleLocalErrorIfNeeded {
+    if (self.outputMode != KTVOutputModeLocal || !self.currentItem || self.reportedErrorForCurrent) {
+        return;
+    }
+    LocalPlaybackManager *local = [LocalPlaybackManager sharedManager];
+    if (!local.currentSong || local.currentSong.songId != self.currentItem.songId) {
+        return;
+    }
+    if (local.state != LocalPlaybackStateError) {
+        return;
+    }
+    self.reportedErrorForCurrent = YES;
+    NSString *msg = local.lastErrorMessage.length > 0 ? local.lastErrorMessage : @"本机播放失败";
+    self.lastError = [NSError errorWithDomain:@"KTVQueue" code:-1 userInfo:@{NSLocalizedDescriptionKey: msg}];
+    [self postChange];
+    [[NSNotificationCenter defaultCenter] postNotificationName:KTVQueuePlaybackErrorNotification object:self.lastError];
 }
 
 - (void)handleAutoNextIfNeeded {

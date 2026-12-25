@@ -25,6 +25,9 @@
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = @"下载";
+    self.view.backgroundColor = [UIColor colorWithRed:0.035 green:0.05 blue:0.10 alpha:1.0];
+    self.tableView.backgroundColor = [UIColor colorWithRed:0.035 green:0.05 blue:0.10 alpha:1.0];
+    self.tableView.separatorColor = [UIColor colorWithWhite:1.0 alpha:0.08];
     self.items = @[];
 
     self.toggleAllButton = [[UIBarButtonItem alloc] initWithTitle:@"全部暂停" style:UIBarButtonItemStylePlain target:self action:@selector(toggleAllTapped)];
@@ -34,14 +37,14 @@
     [self.tableView registerClass:[DownloadCell class] forCellReuseIdentifier:@"DownloadCell"];
     self.tableView.rowHeight = [DownloadCell cellHeight];
     self.tableView.tableFooterView = [[UIView alloc] initWithFrame:CGRectZero];
-    self.tableView.contentInset = UIEdgeInsetsMake(0, 0, kMiniPlayerHeight, 0);
-    self.tableView.scrollIndicatorInsets = UIEdgeInsetsMake(0, 0, kMiniPlayerHeight, 0);
+    self.tableView.contentInset = UIEdgeInsetsMake(0, 0, 74.0, 0);
+    self.tableView.scrollIndicatorInsets = UIEdgeInsetsMake(0, 0, 74.0, 0);
 
     self.emptyLabel = [[UILabel alloc] initWithFrame:CGRectZero];
     self.emptyLabel.numberOfLines = 0;
     self.emptyLabel.textAlignment = NSTextAlignmentCenter;
     self.emptyLabel.font = [UIFont systemFontOfSize:16.0];
-    self.emptyLabel.textColor = [UIColor grayColor];
+    self.emptyLabel.textColor = [UIColor colorWithRed:0.58 green:0.62 blue:0.73 alpha:1.0];
     self.emptyLabel.text = @"暂无下载任务\n\n到「在线」搜索 MV 视频或伴奏音频，点「下载」即可加入队列\n\n· 最多同时下载 2 个任务\n· 支持全部暂停 / 全部继续 / 断点续传\n· App 退出或被杀后重启会恢复未完成的下载\n· 下载完成自动校验 MD5、入库、抓取歌词与封面";
     self.tableView.backgroundView = self.emptyLabel;
 
