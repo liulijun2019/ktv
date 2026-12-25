@@ -25,7 +25,7 @@ static const NSInteger kMaxConcurrentDownloads = 2;
 @property (nonatomic, strong) NSURLSession *session;
 /// 串行状态队列（同时作为后台会话的 delegateQueue）
 @property (nonatomic, strong) NSOperationQueue *stateQueue;
-@property (nonatomic, strong) NSMutableArray<DownloadItem *> *items;
+@property (nonatomic, strong) NSMutableArray<DownloadItem *> *mutableItems;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, DownloadItem *> *itemsById;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSURLSessionTask *> *tasksByItemId;
 @property (nonatomic, assign) BOOL reconciled;
@@ -49,7 +49,7 @@ static const NSInteger kMaxConcurrentDownloads = 2;
         self.stateQueue = [[NSOperationQueue alloc] init];
         self.stateQueue.maxConcurrentOperationCount = 1;
         self.stateQueue.name = @"com.karaoke.download.state";
-        self.items = [NSMutableArray array];
+        self.mutableItems = [NSMutableArray array];
         self.itemsById = [NSMutableDictionary dictionary];
         self.tasksByItemId = [NSMutableDictionary dictionary];
 
@@ -101,15 +101,15 @@ static const NSInteger kMaxConcurrentDownloads = 2;
         } else if (item.status == DownloadItemStatusQueued) {
             item.taskIdentifier = 0;
         }
-        [self.items addObject:item];
+        [self.mutableItems addObject:item];
         self.itemsById[item.itemId] = item;
     }
 }
 
 /// 只能在 stateQueue 上调用
 - (void)saveQueueLocked {
-    NSMutableArray *array = [NSMutableArray arrayWithCapacity:self.items.count];
-    for (DownloadItem *item in self.items) {
+    NSMutableArray *array = [NSMutableArray arrayWithCapacity:self.mutableItems.count];
+    for (DownloadItem *item in self.mutableItems) {
         [array addObject:[item dictionaryRepresentation]];
     }
     NSData *data = [NSJSONSerialization dataWithJSONObject:array options:0 error:nil];
@@ -138,7 +138,7 @@ static const NSInteger kMaxConcurrentDownloads = 2;
         return nil;
     }
     NSString *key = [song uniqueKey];
-    for (DownloadItem *item in self.items) {
+    for (DownloadItem *item in self.mutableItems) {
         if ([[item.song uniqueKey] isEqualToString:key]) {
             return item;
         }
@@ -197,12 +197,12 @@ static const NSInteger kMaxConcurrentDownloads = 2;
         return;
     }
     NSInteger active = 0;
-    for (DownloadItem *item in self.items) {
+    for (DownloadItem *item in self.mutableItems) {
         if (item.status == DownloadItemStatusDownloading) {
             active++;
         }
     }
-    for (DownloadItem *item in [self.items copy]) {
+    for (DownloadItem *item in [self.mutableItems copy]) {
         if (active >= kMaxConcurrentDownloads) {
             break;
         }
@@ -299,7 +299,7 @@ static const NSInteger kMaxConcurrentDownloads = 2;
     __block NSArray *copy = nil;
     dispatch_semaphore_t sem = dispatch_semaphore_create(0);
     [self.stateQueue addOperationWithBlock:^{
-        copy = [self.items copy];
+        copy = [self.mutableItems copy];
         dispatch_semaphore_signal(sem);
     }];
     dispatch_semaphore_wait(sem, DISPATCH_TIME_FOREVER);
@@ -347,7 +347,7 @@ static const NSInteger kMaxConcurrentDownloads = 2;
             item.kindFolder = item.isAccompaniment ? @"inst" : @"vocal";
             item.status = DownloadItemStatusQueued;
             item.createdAt = [[NSDate date] timeIntervalSince1970];
-            [self.items addObject:item];
+            [self.mutableItems addObject:item];
             self.itemsById[item.itemId] = item;
             [self saveQueueLocked];
             [self postUpdateLocked:nil];
@@ -379,10 +379,11 @@ static const NSInteger kMaxConcurrentDownloads = 2;
 /// 取消正在下载的任务并尝试保存 resumeData；状态置为已暂停。只能在 stateQueue 调用
 - (void)cancelDownloadingTaskLocked:(DownloadItem *)item {
     item.status = DownloadItemStatusPaused;
-    NSURLSessionTask *task = self.tasksByItemId[item.itemId];
+    NSURLSessionTask *rawTask = self.tasksByItemId[item.itemId];
     // 使该任务后续的迟到回调失效
     item.taskIdentifier = 0;
-    if (task) {
+    if ([rawTask isKindOfClass:[NSURLSessionDownloadTask class]]) {
+        NSURLSessionDownloadTask *task = (NSURLSessionDownloadTask *)rawTask;
         __weak typeof(self) weakSelf = self;
         [task cancelByProducingResumeData:^(NSData *resumeData) {
             if (resumeData.length == 0) {
@@ -435,7 +436,7 @@ static const NSInteger kMaxConcurrentDownloads = 2;
         return;
     }
     [self runOnStateQueue:^{
-        if ([self.items containsObject:item]) {
+        if ([self.mutableItems containsObject:item]) {
             [self deleteItemLocked:item];
         }
     }];
@@ -450,7 +451,7 @@ static const NSInteger kMaxConcurrentDownloads = 2;
         [self.tasksByItemId removeObjectForKey:item.itemId];
     }
     [[NSFileManager defaultManager] removeItemAtPath:item.resumeDataPath error:nil];
-    [self.items removeObject:item];
+    [self.mutableItems removeObject:item];
     [self.itemsById removeObjectForKey:item.itemId];
     [self saveQueueLocked];
     [self postUpdateLocked:nil];
@@ -460,13 +461,13 @@ static const NSInteger kMaxConcurrentDownloads = 2;
 - (void)pauseAll {
     [self runOnStateQueue:^{
         // 先处理排队中的，避免取消下载后 startNext 又把任务拉起
-        for (DownloadItem *item in [self.items copy]) {
+        for (DownloadItem *item in [self.mutableItems copy]) {
             if (item.status == DownloadItemStatusQueued) {
                 item.status = DownloadItemStatusPaused;
                 [self postUpdateLocked:item.itemId];
             }
         }
-        for (DownloadItem *item in [self.items copy]) {
+        for (DownloadItem *item in [self.mutableItems copy]) {
             if (item.status == DownloadItemStatusDownloading) {
                 [self cancelDownloadingTaskLocked:item];
             }
@@ -479,7 +480,7 @@ static const NSInteger kMaxConcurrentDownloads = 2;
 - (void)resumeAll {
     [self runOnStateQueue:^{
         BOOL changed = NO;
-        for (DownloadItem *item in self.items) {
+        for (DownloadItem *item in self.mutableItems) {
             if (item.status == DownloadItemStatusPaused || item.status == DownloadItemStatusFailed) {
                 item.status = DownloadItemStatusQueued;
                 item.errorMessage = @"";
@@ -497,14 +498,14 @@ static const NSInteger kMaxConcurrentDownloads = 2;
 - (void)clearCompleted {
     [self runOnStateQueue:^{
         NSMutableArray *remaining = [NSMutableArray array];
-        for (DownloadItem *item in self.items) {
+        for (DownloadItem *item in self.mutableItems) {
             if (item.status == DownloadItemStatusCompleted) {
                 [self.itemsById removeObjectForKey:item.itemId];
             } else {
                 [remaining addObject:item];
             }
         }
-        self.items = remaining;
+        self.mutableItems = remaining;
         [self saveQueueLocked];
         [self postUpdateLocked:nil];
     }];
@@ -514,7 +515,7 @@ static const NSInteger kMaxConcurrentDownloads = 2;
     __block NSUInteger count = 0;
     dispatch_semaphore_t sem = dispatch_semaphore_create(0);
     [self.stateQueue addOperationWithBlock:^{
-        for (DownloadItem *item in self.items) {
+        for (DownloadItem *item in self.mutableItems) {
             if (item.status == DownloadItemStatusDownloading) {
                 count++;
             }
