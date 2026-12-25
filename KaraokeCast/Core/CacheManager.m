@@ -53,14 +53,15 @@ static const long long kLowSpaceThreshold = 500LL * 1024 * 1024;
 }
 
 - (long long)cacheLimitBytes {
-    return [[NSUserDefaults standardUserDefaults] longLongForKey:kCacheLimitKey];
+    id value = [[NSUserDefaults standardUserDefaults] objectForKey:kCacheLimitKey];
+    return value ? [value longLongValue] : kDefaultCacheLimit;
 }
 
 - (void)setCacheLimitBytes:(long long)cacheLimitBytes {
     if (cacheLimitBytes < 0) {
         cacheLimitBytes = 0;
     }
-    [[NSUserDefaults standardUserDefaults] setLongLong:cacheLimitBytes forKey:kCacheLimitKey];
+    [[NSUserDefaults standardUserDefaults] setObject:@(cacheLimitBytes) forKey:kCacheLimitKey];
     [[NSUserDefaults standardUserDefaults] synchronize];
 }
 
