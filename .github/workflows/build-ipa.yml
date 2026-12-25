@@ -1,0 +1,78 @@
+name: Build Unsigned IPA
+
+# 无需 Mac：在 GitHub 的云端 macOS 机器上编译，产出未签名的 ipa，
+# 下载后在 Windows 上用 Sideloadly / 爱思助手 用自己的 Apple ID 自签安装到 iPad。
+
+on:
+  workflow_dispatch: {}      # 在 Actions 页面手动点 "Run workflow"
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    # macos-26 镜像自带 Xcode 26.x（仍支持 iOS 12 deployment target）；
+    # 不要用 macos-latest / macos-15：当前对应的 Xcode 27 不再支持 iOS 15 以下的部署目标。
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          sw_vers
+          ls /Applications | grep -i '^Xcode' || true
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Build (arm64, iOS 12.0, unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project KaraokeCast.xcodeproj \
+            -scheme KaraokeCast \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            IPHONEOS_DEPLOYMENT_TARGET=12.0 \
+            'ARCHS[sdk=iphoneos*]=arm64' \
+            ONLY_ACTIVE_ARCH=NO \
+            build
+
+      - name: Package IPA (ad-hoc signed)
+        run: |
+          APP_PATH="build/Build/Products/Release-iphoneos/KaraokeCast.app"
+          ls -la "$APP_PATH"
+          echo "--- arch & min iOS ---"
+          lipo -info "$APP_PATH/KaraokeCast"
+          otool -l "$APP_PATH/KaraokeCast" | grep -A4 LC_BUILD_VERSION || true
+          echo "--- resources ---"
+          ls "$APP_PATH" | head -40
+          # ad-hoc 签名（无需证书）：让 ipa 结构完整；Sideloadly / 爱思助手 会用你的 Apple ID 重新签名
+          codesign --force --deep --sign - "$APP_PATH"
+          codesign -dv "$APP_PATH" 2>&1 | head -5 || true
+          rm -rf Payload KaraokeCast-unsigned.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -r -y KaraokeCast-unsigned.ipa Payload
+          ls -la KaraokeCast-unsigned.ipa
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KaraokeCast-unsigned-ipa
+          path: KaraokeCast-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Hint if failed
+        if: failure()
+        run: |
+          echo "::error::编译失败。请把本步骤之前的日志最后 80 行发给助手排查。"
+          echo "最常见原因：当前镜像上的 Xcode 不再支持 IPHONEOS_DEPLOYMENT_TARGET=12.0（若日志出现 deployment target / minimum / libarclite 字样）。"
+          echo "其次：新 SDK 弃用 API 变成错误（日志会指明文件与行号）。"

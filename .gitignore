@@ -1,0 +1,14 @@
+# macOS / Xcode
+.DS_Store
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcscmblueprint
+
+# Office 临时锁文件
+~$*
+
+# 本地工具与临时文件
+ktv_tools/
+*.log
