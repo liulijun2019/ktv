@@ -29,6 +29,7 @@
 		2B0735972EC9CE30AE56B4DF /* KuwoAdapter.m in Sources */ = {isa = PBXBuildFile; fileRef = C903512E2F2101BF34901C6B /* KuwoAdapter.m */; };
 		A6A6F6AF7DBDE9669197F49E /* NeteaseAdapter.m in Sources */ = {isa = PBXBuildFile; fileRef = D141A1B7EB7731EB1D143AA0 /* NeteaseAdapter.m */; };
 		E18019C030B450BA0B86E464 /* OnlineSearchService.m in Sources */ = {isa = PBXBuildFile; fileRef = FBCF7445ADFF6AAF9DC72681 /* OnlineSearchService.m */; };
+		3D44193CF95F6C387C602407 /* SongPairDownloader.m in Sources */ = {isa = PBXBuildFile; fileRef = 54D7464FF77659C4827BFA52 /* SongPairDownloader.m */; };
 		7104AB12D2B0B42FA12470A2 /* DLNAManager.m in Sources */ = {isa = PBXBuildFile; fileRef = 42475425C8996CACD5F0779C /* DLNAManager.m */; };
 		40A676CD29836F72BDC5855C /* HTTPServer.m in Sources */ = {isa = PBXBuildFile; fileRef = 12D8CDE87BE7CD1E0919A990 /* HTTPServer.m */; };
 		E0219235FAD440CBDF69A04C /* SSDPDiscovery.m in Sources */ = {isa = PBXBuildFile; fileRef = B097FB891A6468F01661A2EA /* SSDPDiscovery.m */; };
@@ -42,6 +43,9 @@
 		9A42294C25410F84D2967AA0 /* CoverLoader.m in Sources */ = {isa = PBXBuildFile; fileRef = 290008C335B9BD8F3F02F6C9 /* CoverLoader.m */; };
 		86CA255EB201CE6849382782 /* DownloadCell.m in Sources */ = {isa = PBXBuildFile; fileRef = EE086F78EED552AAF37EA660 /* DownloadCell.m */; };
 		77D024407DC19FAEDAF64AB3 /* DownloadListViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = DF8707E31AE43D6065D328CF /* DownloadListViewController.m */; };
+		249CFB7FF134D8C8B420881B /* KTVOnlineCardCell.m in Sources */ = {isa = PBXBuildFile; fileRef = 7531EBEFB452C391E27D6CC5 /* KTVOnlineCardCell.m */; };
+		31734E94BD19AE1A8E8CB813 /* KTVSectionHeaderView.m in Sources */ = {isa = PBXBuildFile; fileRef = EDA756046C138DBE4D721128 /* KTVSectionHeaderView.m */; };
+		D3FF24A490CE023AD644FBAC /* KTVSongCardCell.m in Sources */ = {isa = PBXBuildFile; fileRef = EAFB066E7DB681E66EE7954E /* KTVSongCardCell.m */; };
 		E62D5ACD755FC6F5BF8856C8 /* LibraryViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 1BCB98A91CDF4A6BD3124BDB /* LibraryViewController.m */; };
 		BCC6B0B61234BB05AC20AF52 /* MainTabBarController.m in Sources */ = {isa = PBXBuildFile; fileRef = E24548292281E7E2D6A4ECBB /* MainTabBarController.m */; };
 		72FD2AC3DD9A80AD2739C532 /* MiniPlayerView.m in Sources */ = {isa = PBXBuildFile; fileRef = E3448EF14C93313DB48DB987 /* MiniPlayerView.m */; };
@@ -100,6 +104,8 @@
 		C2978F3C93287AA3DA281AE6 /* OnlineSearchService.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = OnlineSearchService.h; sourceTree = "<group>"; };
 		FBCF7445ADFF6AAF9DC72681 /* OnlineSearchService.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = OnlineSearchService.m; sourceTree = "<group>"; };
 		C5EAB05330556D5949725D4A /* OnlineSourceAdapter.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = OnlineSourceAdapter.h; sourceTree = "<group>"; };
+		8BDEE5CBD7FD00347C39DE2C /* SongPairDownloader.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SongPairDownloader.h; sourceTree = "<group>"; };
+		54D7464FF77659C4827BFA52 /* SongPairDownloader.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SongPairDownloader.m; sourceTree = "<group>"; };
 		3A37CF132CE46F4F746E8E36 /* DLNAManager.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = DLNAManager.h; sourceTree = "<group>"; };
 		42475425C8996CACD5F0779C /* DLNAManager.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = DLNAManager.m; sourceTree = "<group>"; };
 		D82E91F61447FAEC08525548 /* HTTPServer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = HTTPServer.h; sourceTree = "<group>"; };
@@ -126,6 +132,12 @@
 		EE086F78EED552AAF37EA660 /* DownloadCell.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = DownloadCell.m; sourceTree = "<group>"; };
 		C08099999034FECD7E8DA2D8 /* DownloadListViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = DownloadListViewController.h; sourceTree = "<group>"; };
 		DF8707E31AE43D6065D328CF /* DownloadListViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = DownloadListViewController.m; sourceTree = "<group>"; };
+		57AC9E69A837F6A0373A9FBF /* KTVOnlineCardCell.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KTVOnlineCardCell.h; sourceTree = "<group>"; };
+		7531EBEFB452C391E27D6CC5 /* KTVOnlineCardCell.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KTVOnlineCardCell.m; sourceTree = "<group>"; };
+		EE4533CC625C413F08731E8F /* KTVSectionHeaderView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KTVSectionHeaderView.h; sourceTree = "<group>"; };
+		EDA756046C138DBE4D721128 /* KTVSectionHeaderView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KTVSectionHeaderView.m; sourceTree = "<group>"; };
+		8A49A6BEBA5F29370B0D2769 /* KTVSongCardCell.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KTVSongCardCell.h; sourceTree = "<group>"; };
+		EAFB066E7DB681E66EE7954E /* KTVSongCardCell.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KTVSongCardCell.m; sourceTree = "<group>"; };
 		9ABCEE2A13397B2E6AC12D4F /* LibraryViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LibraryViewController.h; sourceTree = "<group>"; };
 		1BCB98A91CDF4A6BD3124BDB /* LibraryViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = LibraryViewController.m; sourceTree = "<group>"; };
 		DE412065AA4112D23B8E7EA0 /* MainTabBarController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MainTabBarController.h; sourceTree = "<group>"; };
@@ -258,6 +270,8 @@
 				C2978F3C93287AA3DA281AE6 /* OnlineSearchService.h */,
 				FBCF7445ADFF6AAF9DC72681 /* OnlineSearchService.m */,
 				C5EAB05330556D5949725D4A /* OnlineSourceAdapter.h */,
+				8BDEE5CBD7FD00347C39DE2C /* SongPairDownloader.h */,
+				54D7464FF77659C4827BFA52 /* SongPairDownloader.m */,
 			);
 			path = Online;
 			sourceTree = "<group>";
@@ -305,6 +319,12 @@
 				EE086F78EED552AAF37EA660 /* DownloadCell.m */,
 				C08099999034FECD7E8DA2D8 /* DownloadListViewController.h */,
 				DF8707E31AE43D6065D328CF /* DownloadListViewController.m */,
+				57AC9E69A837F6A0373A9FBF /* KTVOnlineCardCell.h */,
+				7531EBEFB452C391E27D6CC5 /* KTVOnlineCardCell.m */,
+				EE4533CC625C413F08731E8F /* KTVSectionHeaderView.h */,
+				EDA756046C138DBE4D721128 /* KTVSectionHeaderView.m */,
+				8A49A6BEBA5F29370B0D2769 /* KTVSongCardCell.h */,
+				EAFB066E7DB681E66EE7954E /* KTVSongCardCell.m */,
 				9ABCEE2A13397B2E6AC12D4F /* LibraryViewController.h */,
 				1BCB98A91CDF4A6BD3124BDB /* LibraryViewController.m */,
 				DE412065AA4112D23B8E7EA0 /* MainTabBarController.h */,
@@ -426,6 +446,7 @@
 				2B0735972EC9CE30AE56B4DF /* KuwoAdapter.m in Sources */,
 				A6A6F6AF7DBDE9669197F49E /* NeteaseAdapter.m in Sources */,
 				E18019C030B450BA0B86E464 /* OnlineSearchService.m in Sources */,
+				3D44193CF95F6C387C602407 /* SongPairDownloader.m in Sources */,
 				7104AB12D2B0B42FA12470A2 /* DLNAManager.m in Sources */,
 				40A676CD29836F72BDC5855C /* HTTPServer.m in Sources */,
 				E0219235FAD440CBDF69A04C /* SSDPDiscovery.m in Sources */,
@@ -439,6 +460,9 @@
 				9A42294C25410F84D2967AA0 /* CoverLoader.m in Sources */,
 				86CA255EB201CE6849382782 /* DownloadCell.m in Sources */,
 				77D024407DC19FAEDAF64AB3 /* DownloadListViewController.m in Sources */,
+				249CFB7FF134D8C8B420881B /* KTVOnlineCardCell.m in Sources */,
+				31734E94BD19AE1A8E8CB813 /* KTVSectionHeaderView.m in Sources */,
+				D3FF24A490CE023AD644FBAC /* KTVSongCardCell.m in Sources */,
 				E62D5ACD755FC6F5BF8856C8 /* LibraryViewController.m in Sources */,
 				BCC6B0B61234BB05AC20AF52 /* MainTabBarController.m in Sources */,
 				72FD2AC3DD9A80AD2739C532 /* MiniPlayerView.m in Sources */,

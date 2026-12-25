@@ -23,6 +23,8 @@ static const NSInteger kMaxConcurrentDownloads = 2;
 
 @interface DownloadManager () <NSURLSessionDownloadDelegate>
 @property (nonatomic, strong) NSURLSession *session;
+/// 入库后处理串行队列（原唱/伴唱配对下载几乎同时完成时，避免并发 finalize 产生重复歌曲）
+@property (nonatomic, strong) dispatch_queue_t finalizeQueue;
 /// 串行状态队列（同时作为后台会话的 delegateQueue）
 @property (nonatomic, strong) NSOperationQueue *stateQueue;
 @property (nonatomic, strong) NSMutableArray<DownloadItem *> *mutableItems;
@@ -49,6 +51,7 @@ static const NSInteger kMaxConcurrentDownloads = 2;
         self.stateQueue = [[NSOperationQueue alloc] init];
         self.stateQueue.maxConcurrentOperationCount = 1;
         self.stateQueue.name = @"com.karaoke.download.state";
+        self.finalizeQueue = dispatch_queue_create("com.karaoke.download.finalize", DISPATCH_QUEUE_SERIAL);
         self.mutableItems = [NSMutableArray array];
         self.itemsById = [NSMutableDictionary dictionary];
         self.tasksByItemId = [NSMutableDictionary dictionary];
@@ -612,9 +615,9 @@ didFinishDownloadingToURL:(NSURL *)location {
     [self saveQueueLocked];
     [self postUpdateLocked:item.itemId];
 
-    // 后处理放到后台队列：MD5 → SQLite 入库 → FTS → 歌词/封面 → LRU 检查
+    // 后处理放到串行后台队列：MD5 → SQLite 入库 → FTS → 歌词/封面 → LRU 检查
     DownloadItem *finished = item;
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+    dispatch_async(self.finalizeQueue, ^{
         [self finalizeItem:finished];
     });
 }
