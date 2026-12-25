@@ -121,7 +121,7 @@
         if (s.fileMd5.length > 0) md5ToSongId[s.fileMd5] = @(s.songId);
     }
     NSMutableDictionary<NSString *, NSString *> *md5Cache = [NSMutableDictionary dictionary];
-    NSMutableDictionary<NSString *, NSTimeInterval> *durationCache = [NSMutableDictionary dictionary];
+    NSMutableDictionary<NSString *, NSNumber *> *durationCache = [NSMutableDictionary dictionary];
 
     // ---------- 3. 入库 / 更新 ----------
     for (NSString *key in groups) {
