@@ -190,6 +190,7 @@
 				A6F39B4E51BBB8486B08280F /* DLNA */,
 				844F4C0D1F5F7B5EF538C61F /* Playback */,
 				C71E237AED0167A15E00637D /* UI */,
+				887A6F90336FF23D95C3914B /* Resources */,
 			);
 			path = KaraokeCast;
 			sourceTree = "<group>";
@@ -322,6 +323,14 @@
 				6D5E5D6D7F7826FC5362C226 /* SongCell.m */,
 			);
 			path = UI;
+			sourceTree = "<group>";
+		};
+		887A6F90336FF23D95C3914B /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				38656ECE70408B0FCFFC74A2 /* pinyin_initials.txt */,
+			);
+			path = Resources;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
