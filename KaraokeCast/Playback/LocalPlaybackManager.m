@@ -6,6 +6,7 @@
 #import "LocalPlaybackManager.h"
 #import "AppPaths.h"
 #import "MKVRemuxer.h"
+#import "CrashLogger.h"
 #include <math.h>
 
 NSString * const LocalPlaybackManagerStateDidChangeNotification = @"LocalPlaybackManagerStateDidChangeNotification";
@@ -105,6 +106,7 @@ NSString * const LocalPlaybackManagerStateDidChangeNotification = @"LocalPlaybac
         return;
     }
     NSString *ext = [[path pathExtension] lowercaseString];
+    [CrashLogger logStep:[NSString stringWithFormat:@"local playSong kind=%ld ext=%@ file=%@", (long)kind, ext, path.lastPathComponent]];
 
     if ([[self class] isPlayableExtension:ext]) {
         [self preparePlaybackSessionWithSong:song kind:kind isVideo:![self isAudioExtension:ext]];
@@ -128,6 +130,7 @@ NSString * const LocalPlaybackManagerStateDidChangeNotification = @"LocalPlaybac
         dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
             NSError *err = nil;
             BOOL ok = [MKVRemuxer remuxMKVAtPath:path toMP4AtPath:cachePath error:&err];
+            [CrashLogger logStep:[NSString stringWithFormat:@"remux result ok=%d err=%@", ok, err.localizedDescription ?: @""]];
             dispatch_async(dispatch_get_main_queue(), ^{
                 typeof(self) strongSelf = weakSelf;
                 if (!strongSelf || strongSelf.loadGeneration != gen) {

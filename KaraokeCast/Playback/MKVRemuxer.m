@@ -4,6 +4,7 @@
 //
 
 #import "MKVRemuxer.h"
+#import "CrashLogger.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -939,6 +940,7 @@ static int cmpI64(const void *a, const void *b) {
 }
 
 + (BOOL)performRemuxFrom:(FILE *)src toPath:(NSString *)tmpPath errorMessage:(NSString **)errOut {
+    [CrashLogger logStep:@"remux start"];
     // ---------- 第一遍：解析 EBML ----------
     EbmlReader r;
     memset(&r, 0, sizeof(r));
@@ -990,16 +992,26 @@ static int cmpI64(const void *a, const void *b) {
     free(blockBuf);
 
     if (parseError == 1) {
+        [CrashLogger logStep:[NSString stringWithFormat:@"remux parse failed (code %d) tracks=%lu samples=%lu", parseError, (unsigned long)tracks.count, (unsigned long)samples.count]];
         [self freeTracks:&tracks];
         vecFree(&samples);
         if (errOut) *errOut = @"mkv 文件结构解析失败（文件可能损坏）";
         return NO;
     }
     if (parseError == 2) {
+        [CrashLogger logStep:@"remux parse failed: no tracks before cluster"];
         [self freeTracks:&tracks];
         vecFree(&samples);
         if (errOut) *errOut = @"mkv 轨道信息缺失";
         return NO;
+    }
+    {
+        NSMutableString *desc = [NSMutableString string];
+        for (size_t ti = 0; ti < tracks.count; ti++) {
+            MKVTrack *t = &((MKVTrack *)tracks.data)[ti];
+            [desc appendFormat:@"[track%u type=%d codec=%s out=%d]", t->number, t->type, t->codec, t->outIndex];
+        }
+        [CrashLogger logStep:[NSString stringWithFormat:@"remux parsed tracks=%lu samples=%lu %@", (unsigned long)tracks.count, (unsigned long)samples.count, desc]];
     }
 
     MKVTrack *vTrack = NULL;
@@ -1292,6 +1304,7 @@ static int cmpI64(const void *a, const void *b) {
     fwrite(moov.data, 1, moov.len, out);
     bufFree(&moov);
     fclose(out);
+    [CrashLogger logStep:[NSString stringWithFormat:@"remux done video=%u audio=%u durationMs=%u", videoCount, audioCount, movieDurationMs]];
 
     free(vSizes); free(vOffsets); free(aSizes); free(aOffsets);
     [self cleanupVideoArrays:vDurations cto:vCto keys:vKeys];
